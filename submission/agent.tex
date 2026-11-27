@@ -272,7 +272,8 @@ with a well-placed box / any box of the label. Score lists: question names + ``r
 % qwen_eval_scores.py on runs/eval_q35vs_gandalf/gt_firstcam_rvs_question (sr_vggt_novggt_qwen35_4b_reason190k_vs ckpt-569,
 % fine-tuned on video + GT scene, tested with the full GT scene: 82.4 / 80.3), and
 % vsibench_score_answers.py on vggtdet_es56/runs/claude_nocode_s3/gt (Fable 5.2, Section~\ref{sec:agent}; 85.2 there,
-% 85.3 with this scorer). GT rows: data/scenelang_vsibench_slam/rows_s3q_roomdoor_radiator_all5130_full.jsonl.
+% 85.3 with this scorer). Claude rows: --model claude:vggtdet_es56/runs/claude_nocode_s3/{e2,oraclecnt} (e2 = Section~\ref{sec:claude},
+% threshold list; Claude alone 59.8 / 56.0 with this scorer, 59.2 / 55.9 there). GT rows: data/scenelang_vsibench_slam/rows_s3q_roomdoor_radiator_all5130_full.jsonl.
 Table~\ref{tab:agent-code-else-video} gives the mix of Table~\ref{tab:agent-code-answered} on all 5,130
 questions with the debiased scores and references: the code answers counting, relative distance and relative direction
 where it has an answer, the video-only model everything else, so every row is comparable with the video model alone
@@ -286,8 +287,8 @@ the tasks the video model answers (absolute distance 55.1, object size 76.2, roo
 \centering
 \caption{Code for counting, relative distance and relative direction where it answers, the video-only model for every
 other question, on all 5,130 VSI-Bench questions (MRA or accuracy, \%). From code: questions answered by the code. GT kept: share of the ground-truth objects with a well-placed box / any box of the
-label. The row ``oraclecnt, else Claude'' gives the other questions to Claude Opus 5.5 reading the oraclecnt list as text
-(no code, no video) instead of the video model. Video: SFT Qwen3.5-4B fine-tuned on video alone (\texttt{novggt\_\allowbreak qwen35\_\allowbreak 4b}, checkpoint 743). Lower rows: references on
+label. The rows ``threshold, else Claude'' and ``oraclecnt, else Claude'' give the other questions to Claude Opus 5.5 reading
+the same list as text (no code, no video) instead of the video model. Video: SFT Qwen3.5-4B fine-tuned on video alone (\texttt{novggt\_\allowbreak qwen35\_\allowbreak 4b}, checkpoint 743). Lower rows: references on
 all questions; the GT-scene model is \texttt{novggt\_\allowbreak qwen35\_\allowbreak 4b\_\allowbreak reason190k\_\allowbreak vs} (checkpoint 569), fine-tuned on video + GT scene.}
 \label{tab:agent-code-else-video}
 \resizebox{\linewidth}{!}{%
@@ -302,15 +303,16 @@ score $\geq 0.7$ & 71.6 / 79.9 & 1,578 & 67.2 & 63.5 & 81.1 & 55.1 & 53.5 & 81.9
 score $\geq 0.9$ & 53.4 / 58.0 & 1,096 & 64.5 & 60.2 & 81.1 & 55.1 & 36.6 & 78.7 & 66.2 & 76.2 & 73.4 & 49.0 & 5 \\
 \midrule
 threshold ($\geq 0.7$, + radiator) & 72.0 / 80.4 & 1,599 & 67.3 & 63.6 & 81.1 & 55.1 & 53.8 & 82.2 & 68.0 & 76.2 & 73.4 & 49.0 & 6 \\
+threshold, else Claude Opus 5.5 (no code) & 72.0 / 80.4 & 1,599 & 59.0 & 55.3 & 36.2 & 52.7 & 53.8 & 76.1 & 64.4 & 68.5 & 52.9 & 67.5 & 7 \\
 \midrule
-oracle & 82.3 / 82.3 & 1,828 & 72.4 & 68.1 & 81.1 & 55.1 & 72.6 & 89.4 & 82.3 & 76.2 & 73.4 & 49.0 & 7 \\
-oraclecnt & 82.3 / 94.9 & 2,094 & 74.7 & 71.1 & 81.1 & 55.1 & 90.5 & 89.1 & 83.4 & 76.2 & 73.4 & 49.0 & 8 \\
-oraclecnt, else Claude Opus 5.5 (no code) & 82.3 / 94.9 & 2,094 & 67.3 & 64.3 & 40.1 & 60.9 & 90.5 & 88.7 & 82.3 & 69.6 & 51.5 & 54.6 & 9 \\
-GT scene & 100 / 100 & 2,243 & 79.2 & 75.8 & 81.1 & 55.1 & 99.0 & 100.0 & 100.0 & 76.2 & 73.4 & 49.0 & 10 \\
+oracle & 82.3 / 82.3 & 1,828 & 72.4 & 68.1 & 81.1 & 55.1 & 72.6 & 89.4 & 82.3 & 76.2 & 73.4 & 49.0 & 8 \\
+oraclecnt & 82.3 / 94.9 & 2,094 & 74.7 & 71.1 & 81.1 & 55.1 & 90.5 & 89.1 & 83.4 & 76.2 & 73.4 & 49.0 & 9 \\
+oraclecnt, else Claude Opus 5.5 (no code) & 82.3 / 94.9 & 2,094 & 67.3 & 64.3 & 40.1 & 60.9 & 90.5 & 88.7 & 82.3 & 69.6 & 51.5 & 54.6 & 10 \\
+GT scene & 100 / 100 & 2,243 & 79.2 & 75.8 & 81.1 & 55.1 & 99.0 & 100.0 & 100.0 & 76.2 & 73.4 & 49.0 & 11 \\
 \midrule
-\multicolumn{3}{l}{Video-only SFT Qwen3.5-4B (no list)} & 69.4 & 63.7 & 81.1 & 55.1 & 73.6 & 77.6 & 69.0 & 76.2 & 73.4 & 49.0 & 11 \\
-\multicolumn{3}{l}{SFT Qwen3.5-4B on video + GT scene, with the GT scene} & 82.4 & 80.3 & 79.8 & 92.0 & 99.0 & 98.8 & 90.3 & 97.0 & 62.6 & 39.7 & 12 \\
-\multicolumn{3}{l}{Claude Fable 5.2, no code, GT scene as text} & 85.3 & 85.1 & 56.5 & 96.6 & 99.2 & 100.0 & 100.0 & 100.0 & 63.8 & 66.0 & 13 \\
+\multicolumn{3}{l}{Video-only SFT Qwen3.5-4B (no list)} & 69.4 & 63.7 & 81.1 & 55.1 & 73.6 & 77.6 & 69.0 & 76.2 & 73.4 & 49.0 & 12 \\
+\multicolumn{3}{l}{SFT Qwen3.5-4B on video + GT scene, with the GT scene} & 82.4 & 80.3 & 79.8 & 92.0 & 99.0 & 98.8 & 90.3 & 97.0 & 62.6 & 39.7 & 13 \\
+\multicolumn{3}{l}{Claude Fable 5.2, no code, GT scene as text} & 85.3 & 85.1 & 56.5 & 96.6 & 99.2 & 100.0 & 100.0 & 100.0 & 63.8 & 66.0 & 14 \\
 \bottomrule
 \end{tabular}}
 \end{table}
