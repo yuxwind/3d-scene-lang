@@ -30,7 +30,7 @@ about 10 points below the fine-tuned Qwen3.5-4B given the video and the same box
 
 \begin{table}[t]
 \centering
-\caption{Claude Opus~5.5 without code, given the scene as text (no video). Accuracy (multiple choice) or MRA
+\caption[Claude Opus~5.5 without code, given the scene as text (no video)]{Claude Opus~5.5 without code, given the scene as text (no video). Accuracy (multiple choice) or MRA
 (numeric) per task on all 5,130 VSI-Bench questions; ``Overall'' is the mean over the eight tasks. Predicted:
 SAM~3 + VGGT-SLAM boxes at estimated scale with a score per box and a score-aware prompt. Ground truth: the
 ground-truth scene, answered by Fable~5.2 under the same batching rules (Table~\ref{tab:agent-fable-opus}; Opus~5.5:
@@ -82,7 +82,7 @@ rooms (74.5) than for a single room (64.0). The score is even across the five so
 
 \begin{table}[t]
 \centering
-\caption{Claude Opus~5.5 without code, given the ground-truth scene as text (no video), on ReVSI (64-frame subset,
+\caption[Claude Opus~5.5 without code, given the ground-truth scene as text (no video), on ReVSI (64-frame subset, 6,616 questions)]{Claude Opus~5.5 without code, given the ground-truth scene as text (no video), on ReVSI (64-frame subset,
 6,616 questions). Accuracy (multiple choice) or MRA (numeric). Left: per task, with the number of questions;
 ``Overall'' is the mean over the seven tasks. Right: per source dataset (mean over the seven tasks).}
 \label{tab:claude-revsi}

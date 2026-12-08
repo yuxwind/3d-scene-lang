@@ -24,7 +24,7 @@ compile() {  # $1 = tex file, $2 = output name
 one() {  # wrap a fragment in main.tex's preamble
   local n=${1%.tex}
   [ -f "$n.tex" ] || { echo "no $n.tex" >&2; exit 1; }
-  sed -n '1,/\\begin{document}/p' main.tex | grep -v -E '\\(maketitle|tableofcontents)' > "build/$n.tex"
+  sed -n '1,/\\begin{document}/p' main.tex | grep -v -E '\\(maketitle|tableofcontents|listoftables)' > "build/$n.tex"
   printf '\\input{../%s}\n\\end{document}\n' "$n" >> "build/$n.tex"
   # graphics referenced relative to this folder
   sed -i '' 's|\\begin{document}|\\graphicspath{{../}}\n\\begin{document}|' "build/$n.tex"

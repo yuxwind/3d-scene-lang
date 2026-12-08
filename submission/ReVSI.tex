@@ -78,7 +78,7 @@ planning, which it cannot answer; on the other six tasks it averages 95.3, again
 
 \begin{table}[t]
 \centering
-\caption{Qwen on ReVSI (64-frame subset, 6,616 questions). Accuracy (multiple choice) or MRA (numeric); ``Avg.''
+\caption[Qwen on ReVSI (64-frame subset, 6,616 questions)]{Qwen on ReVSI (64-frame subset, 6,616 questions). Accuracy (multiple choice) or MRA (numeric); ``Avg.''
 is the mean over the seven tasks. Frames: 1 fps with at most 64 (our VSI-Bench protocol) or all 64 provided frames
 (ReVSI protocol); the Exp1 rows use the 64-frame video. ReVSI has no appearance order task (--). Scene: none (video
 only), predicted (SAM~3 + VGGT-SLAM at estimated scale) or ground truth (ReVSI's boxes, an upper bound). Exp1 rows are
@@ -134,7 +134,7 @@ label, its highest-scoring candidates. Oracle keeps 72.1\% of the ground-truth o
 
 \begin{table}[t]
 \centering
-\caption{Code solver on ReVSI (64-frame subset, 6,616 questions), no model, no video. Accuracy (multiple choice) or MRA
+\caption[Code solver on ReVSI (64-frame subset, 6,616 questions), no model, no video]{Code solver on ReVSI (64-frame subset, 6,616 questions), no model, no video. Accuracy (multiple choice) or MRA
 (numeric). ``Avg.'' is the mean over the seven tasks with route planning at 0; ``6 tasks'' leaves route planning out.
 ``No answer'': questions with a named object that has no box. VSI-Bench, 6 tasks: the same lists on VSI-Bench
 (Table~\ref{tab:agent-code}).}
@@ -184,7 +184,7 @@ score for the model therefore comes from the new wording, not from the boxes.
 
 \begin{table}[t]
 \centering
-\caption{Code solver against the Exp1 model on the questions the code answers (SAM~3 + VGGT-SLAM boxes at estimated
+\caption[Code solver against the Exp1 model on the questions the code answers (SAM~3 + VGGT-SLAM boxes at estimated scale)]{Code solver against the Exp1 model on the questions the code answers (SAM~3 + VGGT-SLAM boxes at estimated
 scale). Both are scored on the same questions; route planning is never answered, so ``Avg.'' is the mean over six
 tasks. Code: \texttt{revsi\_\allowbreak score\_\allowbreak answers.py}; Exp1: our ReVSI scorer (see text).}
 \label{tab:revsi-code-answered}
@@ -209,7 +209,7 @@ oraclecnt & code & 5,455 & \textbf{88.1} & \textbf{72.7} & 57.9 & 47.5 & \textbf
 
 \begin{table}[t]
 \centering
-\caption{Relative distance and direction by question form, on the questions the code answers with each list (of 2,611).
+\caption[Relative distance and direction by question form, on the questions the code answers with each list (of 2,611)]{Relative distance and direction by question form, on the questions the code answers with each list (of 2,611).
 Code and Exp1 are scored on the same questions. Forms marked $^\ast$ do not occur in VSI-Bench. ``Flip'': share of
 Exp1 answers equal to the answer of the flipped question (farthest $\to$ closest; facing away from B $\to$ facing B);
 the code gives it at most 2.6\%.}

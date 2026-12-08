@@ -22,7 +22,7 @@ batching. Fable 5.2 scores 85.0 against 83.0. The gain comes from appearance ord
 
 \begin{table}[t]
 \centering
-\caption{Claude without code, given the ground-truth scene as text (no video). Accuracy (multiple choice) or
+\caption[Claude without code, given the ground-truth scene as text (no video)]{Claude without code, given the ground-truth scene as text (no video). Accuracy (multiple choice) or
 MRA (numeric) per task; ``Overall'' is the mean over the eight tasks. Upper part: the 4,378 questions outside the
 debiased ScanNet++ subset, answered with the same batching by both models. Lower part: all of VSI-Bench.}
 \label{tab:agent-fable-opus}
@@ -82,7 +82,7 @@ the same lists with the video.
 
 \begin{table}[h]
 \centering
-\caption{Code solver alone on VSI-Bench (MRA or accuracy, \%). Appearance order and route planning are not computable
+\caption[Code solver alone on VSI-Bench (MRA or accuracy, \%)]{Code solver alone on VSI-Bench (MRA or accuracy, \%). Appearance order and route planning are not computable
 (0). ``6 tasks'': mean over the six computable tasks.}
 \label{tab:agent-code}
 \small
@@ -107,7 +107,7 @@ on every geometry task except room size (45.8).
 
 \begin{table}[h]
 \centering
-\caption{Code solver vs.\ the Exp1 model on the same list (MRA or accuracy, \%). ``Code, else model'': the code's answer
+\caption[Code solver vs.\ the Exp1 model on the same list (MRA or accuracy, \%)]{Code solver vs.\ the Exp1 model on the same list (MRA or accuracy, \%). ``Code, else model'': the code's answer
 where it has one, otherwise the model's (no box, appearance order, route planning).}
 \label{tab:agent-code-model}
 \small
@@ -139,7 +139,7 @@ GT-picked SAM~3 boxes are too small or too large (size 55--58 from the code), an
 
 \begin{table}[h]
 \centering
-\caption{Code and model mixed on the oraclecnt list (MRA or accuracy, \%): the code answers absolute distance,
+\caption[Code and model mixed on the oraclecnt list (MRA or accuracy, \%)]{Code and model mixed on the oraclecnt list (MRA or accuracy, \%): the code answers absolute distance,
 counting, relative direction and relative distance (2,854 questions); the Exp1 model answers object size, room size and
 route planning, and appearance order, which the code cannot compute (2,053), and the 223 code questions whose named object
 has no box.}
@@ -198,7 +198,7 @@ all questions (e.g.\ relative distance 50.0--64.9 against 69.0).
 
 \begin{table}[h]
 \centering
-\caption{The benchmark split between code and video, per list (MRA or accuracy, \%): score lists (rows 1--20;
+\caption[The benchmark split between code and video, per list: score lists (rows 1--20)]{The benchmark split between code and video, per list (MRA or accuracy, \%): score lists (rows 1--20;
 oracle lists and references in Table~\ref{tab:agent-code-answered-oracle}). Code: the code solver on the
 counting, relative distance and relative direction questions it answers (every named object has a box). Video (rest):
 the video-only model on all other questions. Mix (all): both together, on all 5,130 questions
@@ -242,7 +242,7 @@ GT kept: share of the ground-truth objects with a well-placed box / any box of t
 
 \begin{table}[h]
 \centering
-\caption{The benchmark split between code and video, continued (Table~\ref{tab:agent-code-answered}, same columns):
+\caption[The benchmark split between code and video, per list: oracle lists and references (rows 21--38)]{The benchmark split between code and video, continued (Table~\ref{tab:agent-code-answered}, same columns):
 oracle lists and references (rows 21--38). For oraclecnt, Exp1 (rest) and mix with Exp1 replace the video model by Exp1 given the oraclecnt
 list (\texttt{exp1\_\allowbreak s3q\_\allowbreak rr\_\allowbreak oraclecnt\_\allowbreak full}); Claude Opus 5.5 answers every question from the
 oraclecnt list as text, without code and without video (Section~\ref{sec:agent} protocol, score-aware prompt); mix with
@@ -304,7 +304,7 @@ the tasks the video model answers (absolute distance 55.1, object size 76.2, roo
 
 \begin{table}[h]
 \centering
-\caption{Code for counting, relative distance and relative direction where it answers, the video-only model for every
+\caption[Code for counting, relative distance and relative direction where it answers, the video-only model for every other question, on all 5,130 VSI-Bench questions (MRA or accuracy, \%)]{Code for counting, relative distance and relative direction where it answers, the video-only model for every
 other question, on all 5,130 VSI-Bench questions (MRA or accuracy, \%). From code: questions answered by the code. GT kept: share of the ground-truth objects with a well-placed box / any box of the
 label. The rows ``threshold, else Claude'' and ``oraclecnt, else Claude'' give the other questions to Claude Opus 5.5 reading
 the same list as text (no code, no video) instead of the video model. Video: SFT Qwen3.5-4B fine-tuned on video alone (\texttt{novggt\_\allowbreak qwen35\_\allowbreak 4b}, checkpoint 743). Lower rows: references on
@@ -346,7 +346,7 @@ by $2.1$ on the threshold list; leaving counting to the model there would give a
 
 \begin{table}[h]
 \centering
-\caption{Code for counting, relative distance and relative direction where it has an answer, the Exp1 model for all
+\caption[Code for counting, relative distance and relative direction where it has an answer, the Exp1 model for all other questions (5,130; MRA or accuracy, \%)]{Code for counting, relative distance and relative direction where it has an answer, the Exp1 model for all
 other questions (5,130; MRA or accuracy, \%). App.\ order, abs.\ distance, size, room size and route planning are the
 model's in both rows. ``From code'': answers taken from the code. Lists: SAM~3 + VGGT-SLAM boxes with score $\geq 0.7$
 (threshold) or chosen with the ground truth (oracle, oraclecnt), estimated scale. $^\dagger$The code uses the ground-truth

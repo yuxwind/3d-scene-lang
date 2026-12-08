@@ -35,7 +35,7 @@ four NVIDIA RTX 6000 Ada GPUs (46\,GB each, machine wukong; two workers per GPU)
 
 \begin{table}[t]
 \centering
-\caption{Run time per scene of the two stages (597 ScanNet++ scenes, 4 NVIDIA RTX PRO 6000 Blackwell Max-Q GPUs,
+\caption[Run time per scene of the two stages (597 ScanNet++ scenes, 4 NVIDIA RTX PRO 6000 Blackwell Max-Q GPUs, 96\,GB, 12 workers)]{Run time per scene of the two stages (597 ScanNet++ scenes, 4 NVIDIA RTX PRO 6000 Blackwell Max-Q GPUs,
 96\,GB, 12 workers).}
 \label{tab:sam3-time}
 \begin{tabular}{lrrrr}
@@ -58,7 +58,7 @@ The prompt ``door'' also fires on cabinet, wardrobe and shower doors. It alone p
 
 \begin{table}[t]
 \centering
-\caption{Door boxes for the two prompts (170 ground-truth doors in 114 scenes).
+\caption[Door boxes for the two prompts (170 ground-truth doors in 114 scenes)]{Door boxes for the two prompts (170 ground-truth doors in 114 scenes).
 Found: a box of that label within 0.75\,m of the ground-truth centre.}
 \label{tab:sam3-door}
 \begin{tabular}{lrrrrr}
@@ -78,7 +78,7 @@ annotation, so they call for better merging, not for another word.
 
 \begin{table}[t]
 \centering
-\caption{Table boxes for four prompts (406 ground-truth tables, 285 scenes, all with ``room door'').}
+\caption[Table boxes for four prompts (406 ground-truth tables, 285 scenes, all with ``room door'')]{Table boxes for four prompts (406 ground-truth tables, 285 scenes, all with ``room door'').}
 \label{tab:sam3-table}
 \begin{tabular}{lrrrrr}
 \toprule
@@ -102,7 +102,7 @@ Only the door and table wordings have been tested; the others are candidates.
 
 \begin{table}[t]
 \centering
-\caption{Count errors per object name (question-name prompts with ``room door''). Scenes: those whose questions
+\caption[Count errors per object name (question-name prompts with ``room door'')]{Count errors per object name (question-name prompts with ``room door''). Scenes: those whose questions
 use the name and that contain the object.}
 \label{tab:sam3-names}
 \begin{tabular}{lrrrrr}
@@ -135,7 +135,7 @@ are never found at any threshold, because SAM 3 gives no mask above its per-fram
 
 \begin{table}[t]
 \centering
-\caption{Per (scene, label) count against ground truth for four score thresholds.}
+\caption[Per (scene, label) count against ground truth for four score thresholds]{Per (scene, label) count against ground truth for four score thresholds.}
 \label{tab:sam3-thr}
 \begin{tabular}{rrrrr}
 \toprule
@@ -187,7 +187,7 @@ Section~\ref{sec:sam3-route} examines why.
 
 \begin{table}[t]
 \centering
-\caption{VSI-Bench score (mean over tasks) on all 5,130 questions and on the debiased subset.}
+\caption[VSI-Bench score (mean over tasks) on all 5,130 questions and on the debiased subset]{VSI-Bench score (mean over tasks) on all 5,130 questions and on the debiased subset.}
 \label{tab:sam3-vsi}
 \begin{tabular}{lrrrrr}
 \toprule
@@ -213,7 +213,7 @@ name and 241 by another phrase.
 
 \begin{table}[t]
 \centering
-\caption{Route-planning questions: objects named in the question that have at least one box of that name,
+\caption[Route-planning questions: objects named in the question that have at least one box of that name, for four box-score thresholds]{Route-planning questions: objects named in the question that have at least one box of that name,
 for four box-score thresholds. The evaluated list uses 0.7.}
 \label{tab:sam3-route}
 \begin{tabular}{rrrr}
@@ -329,7 +329,7 @@ per-frame confidence is the more likely remedy.
 
 \begin{table}[t]
 \centering
-\caption{Names with too few boxes, where the wording is the likely cause, and the wording to try (untested).}
+\caption[Names with too few boxes, where the wording is the likely cause, and the wording to try (untested)]{Names with too few boxes, where the wording is the likely cause, and the wording to try (untested).}
 \label{tab:sam3-q5-few}
 \begin{tabular}{lrrrl}
 \toprule
@@ -349,7 +349,7 @@ window            & 83  & 68 & 40\% & unclear; may be visibility, not wording \\
 
 \begin{table}[t]
 \centering
-\caption{Names with too many boxes, where merging rather than wording is the likely cause (untested).}
+\caption[Names with too many boxes, where merging rather than wording is the likely cause (untested)]{Names with too many boxes, where merging rather than wording is the likely cause (untested).}
 \label{tab:sam3-q5-many}
 \begin{tabular}{lrrrl}
 \toprule
@@ -381,7 +381,7 @@ threshold is not the lever; lowering it is useful only if a later stage removes 
 
 \begin{table}[t]
 \centering
-\caption{VSI-Bench score for five box-score thresholds (question names + ``room door''). Boxes: mean number of
+\caption[VSI-Bench score for five box-score thresholds (question names + ``room door'')]{VSI-Bench score for five box-score thresholds (question names + ``room door''). Boxes: mean number of
 boxes in the list of a scene before the list is restricted to the objects a question names.}
 \label{tab:sam3-q6}
 \begin{tabular}{rrrrrrrr}
@@ -412,7 +412,7 @@ the true scale.
 
 \begin{table}[t]
 \centering
-\caption{Estimated scale divided by true scale, per scene (question names + ``room door'').}
+\caption[Estimated scale divided by true scale, per scene (question names + ``room door'')]{Estimated scale divided by true scale, per scene (question names + ``room door'').}
 \label{tab:sam3-q7}
 \begin{tabular}{lrrrrrr}
 \toprule
@@ -455,7 +455,7 @@ information, a metric-depth model or the detector.
 
 \begin{table}[t]
 \centering
-\caption{Scale estimators that use no ground truth. Error: mean absolute log ratio of estimated to true scale.}
+\caption[Scale estimators that use no ground truth]{Scale estimators that use no ground truth. Error: mean absolute log ratio of estimated to true scale.}
 \label{tab:sam3-q7b}
 \begin{tabular}{lrrrrr}
 \toprule
@@ -496,7 +496,7 @@ Whether SAM 3 finds the annotated objects in the training scenes is not measured
 
 \begin{table}[t]
 \centering
-\caption{Annotated objects of the three training datasets and the share that falls into the 65 classes.
+\caption[Annotated objects of the three training datasets and the share that falls into the 65 classes]{Annotated objects of the three training datasets and the share that falls into the 65 classes.
 Structure: walls, floors, ceilings and the generic ``object''.}
 \label{tab:sam3-a1}
 \begin{tabular}{lrrrrr}
@@ -519,7 +519,7 @@ bag, slippers, book, blinds and jacket. That is about 18,400 of the 143,437 trai
 
 \begin{table}[t]
 \centering
-\caption{Reason-190K questions whose named objects are all in the 65 classes. Exact: the class names and their
+\caption[Reason-190K questions whose named objects are all in the 65 classes]{Reason-190K questions whose named objects are all in the 65 classes. Exact: the class names and their
 VSI-Bench synonyms. With renamings: also the dataset labels mapped to a class (ceiling lamp, shelf, mouse,
 coat hanger, shoe, poster, office chair, couch).}
 \label{tab:sam3-a2}
@@ -547,7 +547,7 @@ ceiling light, computer tower, fan and power strip is not a wording problem.
 
 \begin{table}[t]
 \centering
-\caption{Rewordings tested (box score $\geq 0.7$). Found: objects with a box of that name within 0.75\,m.
+\caption[Rewordings tested (box score $\geq 0.7$)]{Rewordings tested (box score $\geq 0.7$). Found: objects with a box of that name within 0.75\,m.
 Exact: scenes with the right number of boxes.}
 \label{tab:sam3-a5}
 \begin{tabular}{llrrrrrr}
@@ -597,7 +597,7 @@ false detection cannot be told from the counts.
 
 \begin{table}[t]
 \centering
-\caption{What the boxes of a name are (all 287 scenes, score $\geq 0.7$).}
+\caption[What the boxes of a name are (all 287 scenes, score $\geq 0.7$)]{What the boxes of a name are (all 287 scenes, score $\geq 0.7$).}
 \label{tab:sam3-a5x}
 \begin{tabular}{lrrrrrl}
 \toprule
@@ -634,7 +634,7 @@ shape and placement errors.
 
 \begin{table}[t]
 \centering
-\caption{SAM 3 + VGGT-SLAM boxes with the estimated and the true scale (287 VSI-Bench scenes, 3,194 objects).}
+\caption[SAM 3 + VGGT-SLAM boxes with the estimated and the true scale (287 VSI-Bench scenes, 3,194 objects)]{SAM 3 + VGGT-SLAM boxes with the estimated and the true scale (287 VSI-Bench scenes, 3,194 objects).}
 \label{tab:sam3-scale-3d}
 \begin{tabular}{lrrr}
 \toprule
@@ -653,7 +653,7 @@ Precision, centre within 0.5\,m     & 65.8 & 73.9 & $+8.1$ \\
 
 \begin{table}[t]
 \centering
-\caption{Recall at IoU $\geq 0.25$ by dataset.}
+\caption[Recall at IoU $\geq 0.25$ by dataset]{Recall at IoU $\geq 0.25$ by dataset.}
 \label{tab:sam3-scale-ds}
 \begin{tabular}{lrrr}
 \toprule
@@ -673,7 +673,7 @@ costs far less than the errors in the list itself: which objects are listed and 
 
 \begin{table}[t]
 \centering
-\caption{VSI-Bench (all 5,130 questions) with the SAM 3 + VGGT-SLAM list at the estimated and the true scale.}
+\caption[VSI-Bench (all 5,130 questions) with the SAM 3 + VGGT-SLAM list at the estimated and the true scale]{VSI-Bench (all 5,130 questions) with the SAM 3 + VGGT-SLAM list at the estimated and the true scale.}
 \label{tab:sam3-scale-vsi}
 \begin{tabular}{lrrrrr}
 \toprule
@@ -697,7 +697,7 @@ Table~\ref{tab:sam3-scale-use} lists which runs use the true scale.
 
 \begin{table}[t]
 \centering
-\caption{Runs with and without the true scale. ``True scale'' = metric scale from the ground-truth scan (detectors) or
+\caption[Runs with and without the true scale]{Runs with and without the true scale. ``True scale'' = metric scale from the ground-truth scan (detectors) or
 from fitting the reconstructed cameras to the ground-truth cameras (SAM 3 lists); ``estimated'' = from object size
 priors, with up direction and walls from the reconstruction and the first camera as origin (no ground truth).}
 \label{tab:sam3-scale-use}

@@ -52,7 +52,7 @@ validated on a subset of 187 scenes with 3,306 boxes.
 
 \begin{table}[t]
 \centering
-\caption{Scenes and boxes of the 65-class VGG-T-Det training data (train / validation).}
+\caption[Scenes and boxes of the 65-class VGG-T-Det training data (train / validation)]{Scenes and boxes of the 65-class VGG-T-Det training data (train / validation).}
 \label{tab:vggtdet-size}
 \begin{tabular}{lrrrrrr}
 \toprule
@@ -81,7 +81,7 @@ cases, so $x$ and $y$ sizes are not exchanged.
 
 \begin{table}[t]
 \centering
-\caption{Boxes against points in the aligned frame (150 scenes per dataset; 2,784 ScanNet and 2,578
+\caption[Boxes against points in the aligned frame (150 scenes per dataset; 2,784 ScanNet and 2,578 ARKitScenes boxes; ARKitScenes after the origin correction)]{Boxes against points in the aligned frame (150 scenes per dataset; 2,784 ScanNet and 2,578
 ARKitScenes boxes; ARKitScenes after the origin correction). First row: share of boxes holding at least 10
 points. Other rows: number of points inside all boxes after a wrong transform, relative to the stored boxes.}
 \label{tab:vggtdet-occ}
@@ -116,7 +116,7 @@ zero on both. This test found the focal-length error: portrait ARKitScenes image
 
 \begin{table}[t]
 \centering
-\caption{Frame properties (150 scenes per dataset). ARKitScenes values that changed with the correction are
+\caption[Frame properties (150 scenes per dataset)]{Frame properties (150 scenes per dataset). ARKitScenes values that changed with the correction are
 given as before $\rightarrow$ after.}
 \label{tab:vggtdet-frame}
 \begin{tabular}{lrr}
@@ -164,7 +164,7 @@ bottom or top of the box reduces it in the same way.
 
 \begin{table}[t]
 \centering
-\caption{Mean IoU between boxes of the ScanNet-only detector (score $\geq 0.3$) and the nearest ground-truth
+\caption[Mean IoU between boxes of the ScanNet-only detector (score $\geq 0.3$) and the nearest ground-truth box of the same class (15,163 pairs on ScanNet, 10,500 on ARKitScenes), as predicted and after wrong transforms of the predictions]{Mean IoU between boxes of the ScanNet-only detector (score $\geq 0.3$) and the nearest ground-truth
 box of the same class (15,163 pairs on ScanNet, 10,500 on ARKitScenes), as predicted and after wrong
 transforms of the predictions.}
 \label{tab:vggtdet-model}
