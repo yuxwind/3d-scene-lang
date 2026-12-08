@@ -178,7 +178,7 @@ slightly worse than the model ($-0.5$); answering it with the model too would gi
 % from scripts/analysis/vsibench_thr_code.sh @86f30db), scenelang_vsibench_gt_firstcam/oracle_code_gt.json; video model:
 % runs/sr_vggt_novggt_qwen35_4b/eval_checkpoint-743_full/predictions_final_firstline.jsonl; GT kept: vggt-slam-sam3
 % exps/vsibench_objects/keep_sweep.sh @4905c0c (s3_oracle_rows.py NOROWS=1 MINSCORE=<t>).
-Table~\ref{tab:agent-code-answered} splits the 5,130 questions by list: the code answers the counting, relative
+Tables~\ref{tab:agent-code-answered} and~\ref{tab:agent-code-answered-oracle} split the 5,130 questions by list: the code answers the counting, relative
 distance and relative direction questions whose named objects all have a box, the model fine-tuned on video alone answers
 all the others, and the mix is the two together. The lists are the SAM~3 + VGGT-SLAM boxes at five score thresholds
 (Section~\ref{sec:sam3}, Q6), the threshold list of this section, oracle, oraclecnt and the ground truth. ``GT kept'' is
@@ -198,21 +198,16 @@ all questions (e.g.\ relative distance 50.0--64.9 against 69.0).
 
 \begin{table}[h]
 \centering
-\caption{The benchmark split between code and video, per list (MRA or accuracy, \%). Code: the code solver on the
+\caption{The benchmark split between code and video, per list (MRA or accuracy, \%): score lists (rows 1--20;
+oracle lists and references in Table~\ref{tab:agent-code-answered-oracle}). Code: the code solver on the
 counting, relative distance and relative direction questions it answers (every named object has a box). Video (rest):
 the video-only model on all other questions. Mix (all): both together, on all 5,130 questions
 (= Table~\ref{tab:agent-code-else-video}). Video: SFT Qwen3.5-4B fine-tuned on video alone
 (\texttt{novggt\_\allowbreak qwen35\_\allowbreak 4b}, checkpoint 743; 69.4 on all questions). ``Mean'': mean over the tasks the row has
-questions of (--: none). For oraclecnt, Exp1 (rest) and mix with Exp1 replace the video model by Exp1 given the oraclecnt
-list (\texttt{exp1\_\allowbreak s3q\_\allowbreak rr\_\allowbreak oraclecnt\_\allowbreak full}); Claude Opus 5.5 answers every question from the
-oraclecnt list as text, without code and without video (Section~\ref{sec:agent} protocol, score-aware prompt); mix with
-Claude: the code on its 2,094 questions, Claude on the other 3,036 (scored with the VSI-Bench scorer, which reads
-Claude's numbers slightly differently: Claude alone 65.2 there). The same two Claude rows for the threshold list use
-the run of Section~\ref{sec:claude} (Table~\ref{tab:claude-s3est}; Claude alone 59.8 with the VSI-Bench scorer). Last rows: references on all
-questions (Table~\ref{tab:agent-code-else-video}), and the best results with the SAM~3 + VGGT-SLAM lists
-(Table~\ref{tab:vggtdet-vs-s3}; the model, Exp1, is fine-tuned on video with VGG-T-Det and ground-truth boxes at true
-scale; true scale at test needs the ground-truth cameras); the GT-scene model is \texttt{novggt\_\allowbreak qwen35\_\allowbreak 4b\_\allowbreak reason190k\_\allowbreak vs} (checkpoint 569). GT kept: share of the ground-truth objects
-with a well-placed box / any box of the label. Score lists: question names + ``room door''.}
+questions of (--: none). Claude Opus 5.5 answers every question from the threshold list as text, without code and
+without video (the run of Section~\ref{sec:claude}, Table~\ref{tab:claude-s3est}; Claude alone 59.8 with the VSI-Bench
+scorer); mix with Claude: the code on its questions, Claude on the others (scored with the VSI-Bench scorer).
+GT kept: share of the ground-truth objects with a well-placed box / any box of the label. Score lists: question names + ``room door''.}
 \label{tab:agent-code-answered}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{rlrlrrrrrrrrrr}
@@ -241,6 +236,26 @@ with a well-placed box / any box of the label. Score lists: question names + ``r
 \cmidrule(lr){4-14}
 19 &  &  & Claude Opus 5.5, no code (all) & 5,130 & 36.2 & 52.0 & 55.6 & 75.9 & 65.4 & 68.2 & 52.7 & 67.5 & 59.2 \\
 20 &  &  & mix with Claude (all) & 5,130 & 36.2 & 52.7 & 53.8 & 76.1 & 64.4 & 68.5 & 52.9 & 67.5 & 59.0 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{The benchmark split between code and video, continued (Table~\ref{tab:agent-code-answered}, same columns):
+oracle lists and references (rows 21--38). For oraclecnt, Exp1 (rest) and mix with Exp1 replace the video model by Exp1 given the oraclecnt
+list (\texttt{exp1\_\allowbreak s3q\_\allowbreak rr\_\allowbreak oraclecnt\_\allowbreak full}); Claude Opus 5.5 answers every question from the
+oraclecnt list as text, without code and without video (Section~\ref{sec:agent} protocol, score-aware prompt); mix with
+Claude: the code on its 2,094 questions, Claude on the other 3,036 (scored with the VSI-Bench scorer, which reads
+Claude's numbers slightly differently: Claude alone 65.2 there). Last rows: references on all
+questions (Table~\ref{tab:agent-code-else-video}), and the best results with the SAM~3 + VGGT-SLAM lists
+(Table~\ref{tab:vggtdet-vs-s3}; the model, Exp1, is fine-tuned on video with VGG-T-Det and ground-truth boxes at true
+scale; true scale at test needs the ground-truth cameras); the GT-scene model is \texttt{novggt\_\allowbreak qwen35\_\allowbreak 4b\_\allowbreak reason190k\_\allowbreak vs} (checkpoint 569).}
+\label{tab:agent-code-answered-oracle}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{rlrlrrrrrrrrrr}
+\toprule
+\# & List & GT kept & Answered by & Questions & App. & Abs. & Count & Rel.\ dir. & Rel.\ dist. & Size & Room & Route & Mean \\
 \midrule
 21 & oracle & 82.3 / 82.3 & code & 1,828 & -- & -- & \textcolor{red}{72.6} & \textcolor{red}{96.8} & \textcolor{red}{87.7} & -- & -- & -- & \textcolor{red}{85.7} \\
 22 &  &  & video (rest) & 3,302 & 81.1 & 55.1 & -- & 72.6 & 57.1 & 76.2 & 73.4 & 49.0 & 66.4 \\
@@ -278,7 +293,7 @@ with a well-placed box / any box of the label. Score lists: question names + ``r
 % vsibench_score_answers.py on vggtdet_es56/runs/claude_nocode_s3/gt (Fable 5.2, Section~\ref{sec:agent}; 85.2 there,
 % 85.3 with this scorer). Claude rows: --model claude:vggtdet_es56/runs/claude_nocode_s3/{e2,oraclecnt} (e2 = Section~\ref{sec:claude},
 % threshold list; Claude alone 59.8 / 56.0 with this scorer, 59.2 / 55.9 there). GT rows: data/scenelang_vsibench_slam/rows_s3q_roomdoor_radiator_all5130_full.jsonl.
-Table~\ref{tab:agent-code-else-video} gives the mix of Table~\ref{tab:agent-code-answered} on all 5,130
+Table~\ref{tab:agent-code-else-video} gives the mix of Tables~\ref{tab:agent-code-answered} and~\ref{tab:agent-code-answered-oracle} on all 5,130
 questions with the debiased scores and references: the code answers counting, relative distance and relative direction
 where it has an answer, the video-only model everything else, so every row is comparable with the video model alone
 (69.4 / 63.7). With oracle the mix gains $+3.0$ / $+4.4$, with oraclecnt $+5.3$ / $+7.4$, and with the ground-truth
