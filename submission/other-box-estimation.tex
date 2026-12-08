@@ -198,7 +198,7 @@ oraclecnt & 90.0 & \textbf{80.8} & 79.7 & \textbf{93.6} & 80.5 & \textbf{80.0} \
 
 \begin{table}[h]
 \centering
-\caption[As Table~\ref{tab:other-boxes-vsi}, on the 715 questions of the 30-scene ESAM subset]{As Table~\ref{tab:other-boxes-vsi}, on the 715 questions of the 30-scene ESAM subset.}
+\caption[As Table~\ref{tab:other-boxes-vsi}, on the 715 questions of the 30-scene ESAM subset]{As Table~\ref{tab:other-boxes-vsi}, on the 715 questions of the 30-scene ESAM subset. Within each selection block and column: \textbf{best}, \underline{second best}, \textcolor{red}{worst}.}
 \label{tab:other-boxes-vsi30}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -206,22 +206,22 @@ oraclecnt & 90.0 & \textbf{80.8} & 79.7 & \textbf{93.6} & 80.5 & \textbf{80.0} \
 \toprule
 List & Selection & Full & Deb. & 6 tasks & Abs.\ dist. & Count & Rel.\ dir. & Rel.\ dist. & Size & Room \\
 \midrule
-SAM~3 + VGGT-SLAM      & thr 0.7   & 37.5 & 35.6 & 50.0 & 40.8 & 55.1 & 48.7 & 56.0 & 54.3 & 45.0 \\
-SAM~3 + VGGT-SLAM, SEP & thr 0.7   & 37.7 & 35.1 & 50.3 & 40.9 & 57.8 & 48.7 & 56.0 & 54.2 & 44.0 \\
-ESAM + SAM~3 masks     & thr 0.7   & 30.9 & 28.8 & 41.2 & 28.0 & 48.0 & 37.9 & 45.7 & 38.4 & 49.3 \\
-ESAM-E + SAM~3 masks   & thr 0.7   & 29.4 & 27.6 & 39.2 & 27.1 & 48.1 & 30.3 & 39.7 & 39.2 & 50.7 \\
-SegVGGT                & thr 0.1   & 36.4 & 32.9 & 48.6 & 34.5 & 46.3 & 57.0 & 53.4 & 44.3 & 56.0 \\
-VGG-T-Det (cls-31)     & all boxes & 22.3 & 18.3 & 29.7 & 23.0 & 28.2 & 21.1 & 29.3 & 40.8 & 35.7 \\
+SAM~3 + VGGT-SLAM      & thr 0.7   & \underline{37.5} & \textbf{35.6} & \underline{50.0} & \underline{40.8} & \underline{55.1} & \underline{48.7} & \textbf{56.0} & \textbf{54.3} & 45.0 \\
+SAM~3 + VGGT-SLAM, SEP & thr 0.7   & \textbf{37.7} & \underline{35.1} & \textbf{50.3} & \textbf{40.9} & \textbf{57.8} & \underline{48.7} & \textbf{56.0} & \underline{54.2} & 44.0 \\
+ESAM + SAM~3 masks     & thr 0.7   & 30.9 & 28.8 & 41.2 & 28.0 & 48.0 & 37.9 & 45.7 & \textcolor{red}{38.4} & 49.3 \\
+ESAM-E + SAM~3 masks   & thr 0.7   & 29.4 & 27.6 & 39.2 & 27.1 & 48.1 & 30.3 & 39.7 & 39.2 & \underline{50.7} \\
+SegVGGT                & thr 0.1   & 36.4 & 32.9 & 48.6 & 34.5 & 46.3 & \textbf{57.0} & \underline{53.4} & 44.3 & \textbf{56.0} \\
+VGG-T-Det (cls-31)     & all boxes & \textcolor{red}{22.3} & \textcolor{red}{18.3} & \textcolor{red}{29.7} & \textcolor{red}{23.0} & \textcolor{red}{28.2} & \textcolor{red}{21.1} & \textcolor{red}{29.3} & 40.8 & \textcolor{red}{35.7} \\
 \midrule
-SAM~3 + VGGT-SLAM      & oracle    & 46.4 & 46.0 & 61.9 & 59.6 & 75.1 & 62.5 & 66.4 & 58.2 & 49.7 \\
-ESAM + SAM~3 masks     & oracle    & 34.3 & 32.4 & 45.7 & 36.4 & 54.1 & 41.9 & 54.3 & 40.5 & 47.0 \\
-ESAM-E + SAM~3 masks   & oracle    & 34.9 & 33.1 & 46.5 & 39.2 & 54.1 & 43.4 & 52.6 & 42.4 & 47.3 \\
-SegVGGT                & oracle    & 32.3 & 28.6 & 43.1 & 37.7 & 43.8 & 48.4 & 48.3 & 42.8 & 37.7 \\
+SAM~3 + VGGT-SLAM    & oracle & \textbf{46.4} & \textbf{46.0} & \textbf{61.9} & \textbf{59.6} & \textbf{75.1} & \textbf{62.5} & \textbf{66.4} & \textbf{58.2} & \textbf{49.7} \\
+ESAM + SAM~3 masks   & oracle & 34.3 & 32.4 & 45.7 & \textcolor{red}{36.4} & \underline{54.1} & \textcolor{red}{41.9} & \underline{54.3} & \textcolor{red}{40.5} & 47.0 \\
+ESAM-E + SAM~3 masks & oracle & \underline{34.9} & \underline{33.1} & \underline{46.5} & \underline{39.2} & \underline{54.1} & 43.4 & 52.6 & 42.4 & \underline{47.3} \\
+SegVGGT              & oracle & \textcolor{red}{32.3} & \textcolor{red}{28.6} & \textcolor{red}{43.1} & 37.7 & \textcolor{red}{43.8} & \underline{48.4} & \textcolor{red}{48.3} & \underline{42.8} & \textcolor{red}{37.7} \\
 \midrule
-SAM~3 + VGGT-SLAM      & oraclecnt & 49.7 & 49.3 & 66.3 & 62.9 & 85.1 & 69.7 & 69.8 & 59.8 & 50.7 \\
-ESAM + SAM~3 masks     & oraclecnt & 35.5 & 33.2 & 47.3 & 38.7 & 55.3 & 42.9 & 55.2 & 41.8 & 49.7 \\
-ESAM-E + SAM~3 masks   & oraclecnt & 36.5 & 35.2 & 48.7 & 40.2 & 59.5 & 45.0 & 55.2 & 42.9 & 49.3 \\
-SegVGGT                & oraclecnt & 34.2 & 30.4 & 45.6 & 38.7 & 48.6 & 50.4 & 55.2 & 43.9 & 36.7 \\
+SAM~3 + VGGT-SLAM    & oraclecnt & \textbf{49.7} & \textbf{49.3} & \textbf{66.3} & \textbf{62.9} & \textbf{85.1} & \textbf{69.7} & \textbf{69.8} & \textbf{59.8} & \textbf{50.7} \\
+ESAM + SAM~3 masks   & oraclecnt & 35.5 & 33.2 & 47.3 & \textcolor{red}{38.7} & 55.3 & \textcolor{red}{42.9} & \textcolor{red}{55.2} & \textcolor{red}{41.8} & \underline{49.7} \\
+ESAM-E + SAM~3 masks & oraclecnt & \underline{36.5} & \underline{35.2} & \underline{48.7} & \underline{40.2} & \underline{59.5} & 45.0 & \textcolor{red}{55.2} & 42.9 & 49.3 \\
+SegVGGT              & oraclecnt & \textcolor{red}{34.2} & \textcolor{red}{30.4} & \textcolor{red}{45.6} & \textcolor{red}{38.7} & \textcolor{red}{48.6} & \underline{50.4} & \textcolor{red}{55.2} & \underline{43.9} & \textcolor{red}{36.7} \\
 \bottomrule
 \end{tabular}
 \end{table}
