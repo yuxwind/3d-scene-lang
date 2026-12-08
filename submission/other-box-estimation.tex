@@ -149,6 +149,10 @@ ScanNet++. The two checkpoints are close (within 1.5 points on every summary num
 287 scenes. Full and debiased: mean over the eight task types, appearance order and route planning scored 0. 6 tasks: mean
 over the computable tasks. Thr: score threshold of the list.}
 \label{tab:other-boxes-vsi}
+\begin{subtable}{\linewidth}
+\centering
+\caption{All lists.}
+\label{tab:other-boxes-vsi-all}
 \small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{llrrrrrrrrr}
@@ -170,6 +174,26 @@ SAM~3 + VGGT-SLAM, SEP & oraclecnt & \textbf{50.5} & \textbf{49.9} & \textbf{67.
 SegVGGT                & oraclecnt & 28.3 & 24.5 & 37.7 & 31.9 & 50.2 & 33.5 & 44.5 & 42.3 & 23.6 \\
 \bottomrule
 \end{tabular}
+\end{subtable}
+
+\vspace{0.8em}
+\begin{subtable}{\linewidth}
+\centering
+\caption{SAM~3 + VGGT-SLAM against SAM~3 + VGGT-SLAM, SEP, on the three tasks the code answers from the object
+instances (from (a); bold: the better of the two lists).}
+\label{tab:other-boxes-vsi-sep}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{SAM~3 + VGGT-SLAM} & \multicolumn{3}{c}{SAM~3 + VGGT-SLAM, SEP} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Selection & Count & Rel.\ dir. & Rel.\ dist. & Count & Rel.\ dir. & Rel.\ dist. \\
+\midrule
+thr 0.7   & \textbf{54.5} & \textbf{49.5} & 52.4 & 54.0 & \textbf{49.5} & \textbf{52.8} \\
+oracle    & 72.8 & \textbf{67.1} & 71.1 & \textbf{80.8} & 66.8 & \textbf{71.7} \\
+oraclecnt & 90.0 & \textbf{80.8} & 79.7 & \textbf{93.6} & 80.5 & \textbf{80.0} \\
+\bottomrule
+\end{tabular}
+\end{subtable}
 \end{table}
 
 \begin{table}[h]
