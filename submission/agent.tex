@@ -242,11 +242,11 @@ with a well-placed box / any box of the label. Score lists: question names + ``r
 19 &  &  & Claude Opus 5.5, no code (all) & 5,130 & 36.2 & 52.0 & 55.6 & 75.9 & 65.4 & 68.2 & 52.7 & 67.5 & 59.2 \\
 20 &  &  & mix with Claude (all) & 5,130 & 36.2 & 52.7 & 53.8 & 76.1 & 64.4 & 68.5 & 52.9 & 67.5 & 59.0 \\
 \midrule
-21 & oracle & 82.3 / 82.3 & code & 1,828 & -- & -- & 72.6 & 96.8 & 87.7 & -- & -- & -- & 85.7 \\
+21 & oracle & 82.3 / 82.3 & code & 1,828 & -- & -- & \textcolor{red}{72.6} & \textcolor{red}{96.8} & \textcolor{red}{87.7} & -- & -- & -- & \textcolor{red}{85.7} \\
 22 &  &  & video (rest) & 3,302 & 81.1 & 55.1 & -- & 72.6 & 57.1 & 76.2 & 73.4 & 49.0 & 66.4 \\
 23 &  &  & mix (all) & 5,130 & 81.1 & 55.1 & 72.6 & 89.4 & 82.3 & 76.2 & 73.4 & 49.0 & \textbf{72.4} \\
 \midrule
-24 & oraclecnt & 82.3 / 94.9 & code & 2,094 & -- & -- & 90.5 & 92.0 & 85.5 & -- & -- & -- & 89.3 \\
+24 & oraclecnt & 82.3 / 94.9 & code & 2,094 & -- & -- & \textcolor{red}{90.5} & \textcolor{red}{92.0} & \textcolor{red}{85.5} & -- & -- & -- & \textcolor{red}{89.3} \\
 25 &  &  & video (rest) & 3,036 & 81.1 & 55.1 & -- & 64.8 & 52.2 & 76.2 & 73.4 & 49.0 & 64.5 \\
 26 &  &  & mix (all) & 5,130 & 81.1 & 55.1 & 90.5 & 89.1 & 83.4 & 76.2 & 73.4 & 49.0 & \textbf{74.7} \\
 \cmidrule(lr){4-14}
@@ -260,7 +260,7 @@ with a well-placed box / any box of the label. Score lists: question names + ``r
 32 &  &  & video (rest) & 2,887 & 81.1 & 55.1 & -- & -- & -- & 76.2 & 73.4 & 49.0 & 66.9 \\
 33 &  &  & mix (all) & 5,130 & 81.1 & 55.1 & 99.0 & 100.0 & 100.0 & 76.2 & 73.4 & 49.0 & \textbf{79.2} \\
 \midrule
-34 & \multicolumn{3}{l}{Video-only SFT Qwen3.5-4B (no list)} & 5,130 & 81.1 & 55.1 & 73.6 & 77.6 & 69.0 & 76.2 & 73.4 & 49.0 & 69.4 \\
+34 & \multicolumn{3}{l}{Video-only SFT Qwen3.5-4B (no list)} & 5,130 & \textcolor{red}{81.1} & \textcolor{red}{55.1} & \textcolor{red}{73.6} & \textcolor{red}{77.6} & \textcolor{red}{69.0} & \textcolor{red}{76.2} & \textcolor{red}{73.4} & \textcolor{red}{49.0} & \textcolor{red}{69.4} \\
 35 & \multicolumn{3}{l}{Exp1, score $\geq 0.7$, est.\ scale (no GT)} & 5,130 & 80.7 & 58.5 & 77.1 & 77.0 & 68.7 & 75.7 & 73.1 & 49.5 & 70.0 \\
 36 & \multicolumn{3}{l}{Exp1, score $\geq 0.7$, true scale (camera fit)} & 5,130 & 80.4 & 60.8 & 76.6 & 77.2 & 69.2 & 76.6 & 72.8 & 49.5 & 70.4 \\
 37 & \multicolumn{3}{l}{SFT Qwen3.5-4B on video + GT scene, with the GT scene} & 5,130 & 79.8 & 92.0 & 99.0 & 98.8 & 90.3 & 97.0 & 62.6 & 39.7 & 82.4 \\
