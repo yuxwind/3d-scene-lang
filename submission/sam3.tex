@@ -12,8 +12,8 @@
 \paragraph{Pipeline.}
 SAM 3 is run on up to 100 VGGT-SLAM keyframes per video with one text prompt per object name
 (per-frame confidence $\geq 0.5$). Each mask is lifted to 3D with the SLAM points, masks of the same name are
-merged across frames, and each merged instance gives one box. The box score is the mean of the three best
-SAM 3 scores times $1-\exp(-\mathrm{views}/2)$. No ground truth is used. The resulting list of
+merged across frames, and each merged instance gives one box. Its score (Section~\ref{sec:sam3-score}) combines
+the SAM 3 confidence with the number of keyframes that see the object. No ground truth is used. The resulting list of
 \{label, box, score\} entries is given to the language model together with the video.
 
 \paragraph{The object list, not the geometry, limits the benefit.}
@@ -21,6 +21,37 @@ Replacing the predicted centres and sizes by ground truth while keeping the SAM 
 score only from 68.6 to 69.9, whereas the full ground-truth list reaches 77.3. The errors that matter are
 extra boxes and missing objects. With question-name prompts and ``room door'' (below), the list has 414 extra
 and 641 missing boxes against 3,194 ground-truth objects of the names the questions use.
+
+\subsection{Box score}
+\label{sec:sam3-score}
+
+An instance $o$ is supported by a set $V_o$ of 2D detections, at most one per keyframe, and each detection
+$v \in V_o$ has a per-view score $s_v \in [0,1]$. With $s_{(1)} \geq s_{(2)} \geq \dots$ the per-view scores sorted
+in decreasing order and $n_o = |V_o|$ the number of views, the box score is
+\begin{equation}
+  \mathrm{score}(o) \;=\; \underbrace{\frac{1}{\min(3, n_o)} \sum_{k=1}^{\min(3, n_o)} s_{(k)}}_{\text{2D confidence}}
+  \;\cdot\; \underbrace{\left(1 - e^{-n_o/2}\right)}_{\text{multi-view support}} .
+  \label{eq:box-score}
+\end{equation}
+The first factor is how sure the 2D segmenter is about the object. The second factor rewards objects seen from
+several keyframes. It is 0.39 for one view, 0.63 for two, 0.78 for three, and 0.92 for five. An object
+seen in only one or two keyframes therefore stays below the 0.7 threshold, however confident each view is. This is
+one cause of the missing objects in Table~\ref{tab:sam3-thr}.
+
+The same formula scores every box list built with our box fitting (Section~\ref{sec:other-boxes}). Only the per-view
+score $s_v$ and the views differ:
+\begin{itemize}
+  \item SAM~3 + VGGT-SLAM (and SEP): $s_v$ is SAM~3's score of the 2D detection. The views are the keyframes whose
+        detection joined the instance.
+  \item ESAM / ESAM-E with SAM~3 masks: $s_v$ is the SAM~3 score of the masks the ESAM instance's points fall in.
+        The views are the keyframes with at least 30 such points. ESAM's own instance score is kept but not used,
+        so ESAM decides the grouping and SAM~3's confidence decides the selection.
+  \item SegVGGT: $s_v$ is the score of the instance query, its class probability times its mask quality, the same in
+        every frame. The first factor is therefore just the query score. That score runs lower than SAM~3's, so the
+        same threshold does not mean the same thing. Its best VSI-Bench threshold is 0.1, not 0.7.
+  \item VGG-T-Det does not use Eq.~\eqref{eq:box-score}. Its score is the detector's own 3D score. Its lists were
+        filtered by per-class score thresholds when they were built, and every remaining box is given.
+\end{itemize}
 
 \subsection{Run time}
 \label{sec:sam3-time}
