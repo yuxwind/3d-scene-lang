@@ -102,3 +102,41 @@ Overall            & 6,616 & \textbf{93.7} & & & \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\subsection{Room size by code from the point cloud}
+\label{sec:claude-room}
+% Code written by Claude: data/scenelang_vsibench_slam/room_size_cloud.py, on the 20k-point scene cloud of
+% VGGT-SLAM/exps/vsibench_objects/all/s3qpbox_alt-door+rad-radiator_<scene>.json (sam3box.py DUMP=1: wall-aligned, z up,
+% estimated scale); true scale = estimated x s_gt / s_cls. Answers: room_size_estimation rows of
+% rows_s3q_roomdoor_radiator_all5130_full.jsonl (287 questions). Video model: Table~\ref{tab:agent-code-model}.
+
+The code solver of Section~\ref{sec:agent} computes room size from the outline of the boxes and scores 33--39, far
+below the video model (73.4): the boxes cover the furniture, not the room. Claude wrote code that measures the floor
+area from the VGGT-SLAM point cloud instead, seen from above in the wall-aligned frame of the boxes
+(Table~\ref{tab:claude-room}). The cloud reaches the walls, so it beats the boxes by about 20 points (55--57 at the
+estimated scale), but it stays below the video model. The limit is the scale: an area error is about twice the
+scale error. At the estimated scale the median ratio of the computed to the true area is right (0.99 for the
+rectangle), but its spread is wide (10th / 90th percentile 0.64 / 1.63); with the true scale the rectangle reaches 70.6
+(71.9 after one global correction factor), close to the video model. Even at the true scale the areas are about 10\%
+too small (median ratio 0.87--0.92), since parts of the room are never seen. The floor points alone fail (16--22):
+furniture hides most of the floor. Until the scale improves, the video model should answer room size; the area from
+the cloud is better used as a hint than as the answer.
+
+\begin{table}[t]
+\centering
+\caption[Room size by code (MRA, \%, 287 VSI-Bench questions) from the SAM~3 + VGGT-SLAM scene]{Room size by code (MRA, \%, 287 VSI-Bench questions) from the SAM~3 + VGGT-SLAM scene. For comparison: the
+code solver on the box outline 33--39, the video model 73.4.}
+\label{tab:claude-room}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Method (point cloud, top-down) & Estimated scale & True scale & ARKitScenes & ScanNet & ScanNet++ \\
+\midrule
+Rectangle, 1st--99th percentile of $x$ and $y$ & 55.4 & \textbf{70.6} & 53.1 & 54.2 & 64.7 \\
+Rectangle, 2nd--98th percentile                & 53.9 & 66.0 & 51.8 & 53.0 & 62.2 \\
+Occupied 10\,cm grid, holes filled              & \textbf{56.7} & 62.4 & 53.5 & 60.6 & 59.6 \\
+Floor points only (lowest 25\,cm), 15\,cm grid  & 22.4 & 16.1 & 18.3 & 25.9 & 28.4 \\
+Convex hull of the clipped points               & 56.6 & 68.4 & 54.2 & 55.8 & 65.5 \\
+\bottomrule
+\end{tabular}
+\end{table}

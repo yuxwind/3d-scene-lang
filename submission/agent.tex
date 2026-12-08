@@ -383,3 +383,101 @@ candidates to keep, not regressing the boxes, is the open problem. On ReVSI (Sec
 lead is larger: on the questions it answers it averages 66.3--74.8 against 58.3--60.5 for the model, because ReVSI uses
 question forms VSI-Bench lacks (``farthest from'', ``facing in the opposite direction of'', counting two labels), on which
 the model fails and the code's rules do not.
+
+% ---------------------------------------------------------------------------------------------------------------
+% Box-check agent (pilot, 2026-12-02). Code: 3d-scene-lang/data/scenelang_vsibench_slam/box_check/
+% (build_inputs.py, RULES.md, eval_decisions.py; agent definition .claude/agents/box-checker.md).
+% Outputs: VGGT-SLAM/exps/vsibench_objects/box_check/<scene>/{boxes.json, bev.jpg, img/, decisions.json}, eval_pilot.txt.
+
+\section{A Claude agent that checks the predicted boxes}
+\label{sec:box-check}
+
+\paragraph{Task.}
+Section~\ref{sec:agent} shows that the code is limited by the box list, and that choosing which SAM~3 candidates to keep
+is the open problem. We therefore give the candidates to a Claude agent that looks at images. The input is every box of the base list
+(\texttt{s3qbox\_alt-door+rad-radiator}) with score $\ge 0.3$. Per scene, the agent decides first, for every pair of overlapping boxes, whether they are the same
+object (and if so which one fits better), and then, for every box, \emph{keep}, \emph{relabel} (to a label of the scene's
+SAM~3 prompts, i.e.\ the object names of its questions), \emph{drop} (wall or floor patch, reflection, object part,
+nothing recognisable) or \emph{duplicate}. It also flags a box whose outline covers more than one object. As in
+Section~\ref{sec:agent} it is a Claude Code sub-agent with Read and Write only; it never sees the ground truth.
+
+\paragraph{Overlap graph.}
+The boxes are the nodes; an edge joins two boxes when any of three kinds of evidence says that they overlap:
+\begin{itemize}
+\item the top-down footprints (rotated rectangles) intersect; we record the intersection over the smaller footprint
+  and, when the height ranges also overlap, the 3D IoU;
+\item or, in a keyframe where SAM~3 segmented both, the two masks overlap by at least 30\% of the smaller mask.
+\end{itemize}
+Each edge is a \emph{pair} that the agent must decide. It comes with one image: the keyframe where the two masks overlap most (else
+where the smaller mask is largest), with box $a$ outlined thick red and box $b$ thin cyan over a light tint, so that
+identical masks remain visible. The connected components of the graph (union--find) are given as \emph{groups} for
+context. A top-down map (point cloud in grey, every footprint with its id, 1\,m grid) shows the layout of the scene.
+Only overlapping boxes can be marked as duplicates; two copies of an object that SLAM drift has pulled apart are not
+connected.
+
+\paragraph{Complementary views.}
+A box gets a few images, each chosen because it adds information the others lack, not the top-$k$ of one visibility
+score (which kept picking near-identical or truncated views). The candidates are the keyframes where the box has its
+own SAM~3 mask; each image is the full keyframe in its original colours with that mask outlined in red. The
+object's 3D points are the points of these masks inside the box (3\,cm voxels); a point counts as \emph{seen} in a keyframe
+when it projects into the image and is not behind the point map there (depth test, 8\,cm tolerance). The roles are:
+\begin{itemize}
+\item \textbf{FULL} (shape and extent): the mask does not touch the image border, at least 90\% of the projected box is in the frame, and the mask is the largest;
+\item \textbf{CLOSE} (texture and parts): the closest view whose mask has at least 60\% of FULL's pixels;
+\item \textbf{CLEAR} (least occluded): the view that sees the most object points;
+\item \textbf{SIDE} (other sides, 3D extent): greedily, the view that sees the most points not yet seen, at least $45^\circ$ from every pick,
+  with at least 30\% of FULL's pixels and half the box in the frame; stop when it adds less than 5\% or at five images.
+\end{itemize}
+Two picks become one image with both roles only when they are less than $20^\circ$ apart, their distances differ by less than 15\%,
+and the second adds less than 5\% new points. On scene0196\_00, chair \#3 gets FULL\,+\,CLEAR, CLOSE and SIDE, which
+together see 88\% of its points against 66\% for the best single view. The pilot uses 2.2 images per box.
+
+\paragraph{Pilot.}
+We ran the agent on 20 scenes (440 boxes, 954 view images, 315 pairs) in about 1.75M tokens ($\approx$4k per box).
+Table~\ref{tab:box-check} scores the result at the estimated scale: a box is a TP if it has the label of a GT object and a 3D IoU of at least 0.25 with it, matched greedily by score. All 66 removed boxes are non-TP, so no TP is lost, but they are only 18\% of the 359
+non-TP boxes. Most of the rest (223 kept boxes) overlap no GT object (NOGT) although the agent saw an object of the label in the images:
+the 3D placement is wrong, which looking at the images cannot fix. None of the 7 relabels can be checked, since no GT object
+lies at these boxes. With the agent the list keeps the recall of the input (30.1\%) at higher precision. Combined with the score
+threshold it gives the best F1 (28.3 against 27.5 for the threshold alone).
+
+\begin{table}[t]
+\centering
+\caption[Box-check agent, 20 pilot scenes, estimated scale]{Box-check agent, 20 pilot scenes, estimated scale. TP: same label and 3D IoU $\ge 0.25$, greedy by score.}
+\label{tab:box-check}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+list & boxes & TP & precision & recall & F1 \\
+\midrule
+input (score $\ge 0.3$)              & 440 & 81 & 18.4 & 30.1 & 22.8 \\
+score $\ge 0.7$                      & 298 & 78 & 26.2 & 29.0 & 27.5 \\
+agent                                & 374 & 81 & 21.7 & 30.1 & 25.2 \\
+agent, without low-confidence keeps  & 317 & 81 & 25.6 & 30.1 & 27.6 \\
+agent and score $\ge 0.7$            & 282 & 78 & \textbf{27.7} & 29.0 & \textbf{28.3} \\
+\bottomrule
+\end{tabular}
+\vspace{4pt}
+
+\begin{tabular}{lrrrrrr}
+\toprule
+verdict \textbackslash{} GT category & TP & LOOSE & WRONG & NOGT & total \\
+\midrule
+keep      & 81 & 53 & 10 & 223 & 367 \\
+relabel   &  0 &  0 &  0 &   7 &   7 \\
+drop      &  0 &  0 &  0 &  24 &  24 \\
+duplicate &  0 &  3 & 10 &  29 &  42 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Pages.}
+Both pages are interactive and also saved as single HTML files in the repository.
+\begin{itemize}
+\item View selection for every box of scene0196\_00 (the FULL / CLOSE / CLEAR / SIDE picks, with the points each one sees):
+  \href{https://claude.ai/artifact/A1ET5KWXdUKn2LfQBD1846}{claude.ai/artifact/A1ET5KWXdUKn2LfQBD1846};
+  local copy \url{docs/vis/complementary_views.html}.
+\item The 20 pilot scenes after the agent (top-down and 3D view with GT, the boxes before and after the agent, each box's images, verdict and reason, and
+  every pair with its decision):
+  \href{https://claude.ai/artifact/KJmv7iNJfUvbGq6ddrWoVW}{claude.ai/artifact/KJmv7iNJfUvbGq6ddrWoVW};
+  local copy \url{docs/vis/box_check_after_agent.html}.
+\end{itemize}

@@ -1,0 +1,233 @@
+% Other ways to estimate the 3D boxes of a VSI-Bench scene: SegVGGT, ESAM / ESAM-E with SAM 3 masks, and SAM 3 + VGGT-SLAM with
+% same-keyframe masks kept apart (SEP), against SAM 3 + VGGT-SLAM and VGG-T-Det (2026-12-08).
+% Fragment for \input{other-box-estimation}; needs booktabs, graphicx. Refers to sam3.tex, vggt-det-results.tex, agent.tex.
+% Runs (2026-12-07): /scr/xinyu/projects/VGGT-SLAM/exps/vsibench_objects/
+%   SegVGGT   segvggt_run.py (env segvggt, MAXF=150) -> segv/; boxes QV=1 MERGE=track DIR=segv sam3box.py -> segv/s3qbox_mtrack_<scene>.json
+%   ESAM      data/scenelang_vsibench_slam/esam/esam_s3.py CKPT=ESAM_CA | ESAM-E_CA, SCALE=gt -> esam/<CKPT>_gt/esam_<scene>.json (scenes: esam/subset30.txt)
+%   SAM 3     all/s3qbox_alt-door+rad-radiator_<scene>.json; SEP: same with SEP=1 -> ..._sep_<scene>.json
+%   All SAM 3 masks after the crop fix of 2026-12-08 (cropfix_masks.py, 57 portrait ARKitScenes scenes); ESAM rerun on the two such
+%   scenes of the subset (45261121, 47334380; old outputs in esam/precrop_bak/).
+% Box metrics: data/scenelang_vsibench_slam/compare_methods.py (--min 0.7 | 0, --scenes esam/subset30.txt).
+% Code solver: /scr/xinyu/projects/3d-scene-lang/data/scenelang_vsibench_slam/oracle_code_lists.py on rows_<tag>_all5130_full.jsonl
+%   (s3_rows.py for thresholds, s3_oracle_rows.py for oracle: IOU=0.1 CTR=0.5 CTR_REL=0.5, oraclecnt: IOU=2 CTR=1e9 CTR_REL=0).
+%   Tags: s3cf_*, s3cfsep_*, segv_*, ESAM_CAcf_*, ESAM-E_CAcf_*, det31 (data/scenelang_vsibench_det_esl31/rows_det_all5130.jsonl).
+
+\section{Other ways to estimate the boxes}
+\label{sec:other-boxes}
+
+Every result in Sections~\ref{sec:sam3}--\ref{sec:box-check} starts from one object list: SAM~3 masks on the
+VGGT-SLAM keyframes, lifted to 3D and fitted with boxes (Section~\ref{sec:sam3}). This section tries three other
+ways to obtain the list. None of them is better.
+
+\subsection{Methods}
+
+\paragraph{SegVGGT.} SegVGGT (IDEA-Research) extends VGGT with instance queries. One forward pass gives depth,
+cameras and 3D instance masks. We use the released ScanNet200 checkpoint on the VGGT-SLAM keyframes of each scene.
+At most 150 keyframes, evenly spaced, are used, since 600-keyframe scenes do not fit in memory. The geometry is
+SegVGGT's own: no SLAM and no ground truth. Instances are decoded as in the authors' evaluation, one label per query,
+and the ScanNet200 names are mapped to the VSI-Bench names (couch $\to$ sofa, office chair $\to$ chair, \dots).
+The boxes and scores come from the same fitting code as SAM~3 + VGGT-SLAM, with SegVGGT's query id tying the masks
+of one instance together across frames. The median scene takes 23\,s on one GPU (peak 49\,GiB). All 287 scenes
+were run.
+
+\paragraph{ESAM and ESAM-E with SAM~3 masks.} EmbodiedSAM (ESAM, ICLR 2025) is an online 3D instance segmenter. It
+takes 2D masks per frame as superpoints, lifts them to 3D, and merges instances across frames with a learned merger
+(query similarity $\times$ box IoU). We give it the SAM~3 masks of each keyframe in place of the SAM / FastSAM masks it
+was trained with, and the VGGT-SLAM points at the true metric scale. ESAM wants metres. Both class-agnostic
+checkpoints were run: ESAM (SAM masks in training) and ESAM-E (FastSAM masks). Each merged instance takes the label
+that SAM~3 gives most of its points. The box fit and the score are the same as for SAM~3 + VGGT-SLAM. ESAM was run on
+30 scenes, 10 per dataset (715 questions).
+
+\paragraph{SAM~3 + VGGT-SLAM, same-keyframe masks kept apart (SEP).} The SAM~3 list merges detections of one label
+whose 3D points overlap. In scene 21d970d8de one chair box covered two or three chairs that SAM~3 had segmented
+separately in the same keyframe. With SEP, a detection never joins an instance that already has a mask in the same
+keyframe that it barely overlaps (intersection $<0.2$ of the smaller mask). The second merging step also refuses
+pairs whose masks are apart in most keyframes they share. Only objects seen in different keyframes are merged. On
+21d970d8de this raises the number of chairs from 31 to 42.
+
+\paragraph{Evaluation.} Box metrics use the matching of the detector evaluation: per label after the VSI-Bench
+synonyms, oriented 3D IoU, against the union of the GT objects of the scene's questions. AP and recall at IoU 0.25
+and 0.5; precision at 0.25; ``cen'': recall with the centre within 0.5\,m; ``agn'': class-agnostic recall at 0.25 (a
+box of any label), which measures the segmentation alone. ``True scale'': the list is moved into the GT frame by a
+similarity fit of its cameras to the GT cameras. ``Est.\ scale'': a rigid fit, keeping the list's own scale from
+object size priors (the zero-shot setting). VSI-Bench is scored with the code solver of Section~\ref{sec:agent-code},
+which computes the answers from the list (no language model, no video). Appearance order and route planning are not
+computable and score 0. ``6 tasks'' is the mean over the other six task groups. Besides a score threshold, each
+list is also cut by two oracles. \emph{Oracle} keeps the boxes matched one-to-one to a GT object of their label (IoU
+$\geq 0.1$ or a close centre). \emph{Oraclecnt} keeps as many boxes per label as there are GT objects, with no check
+of position. Neither oracle moves a box. They bound what a perfect selection from each method's candidates could do.
+
+All SAM~3 numbers here use the masks after the crop fix of 8 December. SAM~3 masks of 57 portrait ARKitScenes scenes
+had been stretched over VGGT's cropped frame, offsetting them by up to 84 pixels. The fix moves the thresholded SAM~3
+list from 35.6 to 35.8 on the code solver. ESAM reads the same masks and was rerun on the two affected scenes of its
+subset.
+
+\subsection{Box quality}
+
+\begin{table}[h]
+\centering
+\caption[3D boxes on all 287 VSI-Bench scenes (3,182 GT objects)]{3D boxes on all 287 VSI-Bench scenes (3,182 GT objects). Scores $\geq 0.7$ unless stated. VGG-T-Det
+(cls-31) uses the ground-truth scale and first-camera pose at test time and has no est.-scale row.}
+\label{tab:other-boxes-all}
+\small
+\begin{tabular}{llrrrrrrrr}
+\toprule
+List & Scale & Boxes & AP25 & AP50 & Rec25 & Rec50 & Prec25 & Cen0.5 & Agn25 \\
+\midrule
+SAM~3 + VGGT-SLAM          & true & 3233 & \textbf{18.7} & \textbf{4.2} & 36.5 & 11.3 & \textbf{36.0} & 68.4 & 37.8 \\
+SAM~3 + VGGT-SLAM, SEP     & true & 3559 & 18.6 & \textbf{4.2} & \textbf{38.9} & \textbf{12.1} & 34.8 & \textbf{73.1} & \textbf{40.1} \\
+SegVGGT                    & true & 4806 &  8.2 & 2.5 & 26.3 &  8.0 & 17.4 & 47.1 & 29.5 \\
+VGG-T-Det (cls-31)         & GT   & 3950 &  8.7 & 2.0 & 24.4 &  6.7 & 19.6 & 39.0 & 25.9 \\
+\midrule
+SAM~3 + VGGT-SLAM          & est. & 3233 & 17.8 & 5.1 & 30.0 &  8.0 & 29.5 & 61.9 & 31.0 \\
+SAM~3 + VGGT-SLAM, SEP     & est. & 3559 & 16.9 & 5.3 & 31.8 &  8.9 & 28.5 & 65.3 & 32.8 \\
+SegVGGT                    & est. & 4806 &  6.8 & 2.0 & 16.4 &  3.9 & 10.9 & 38.4 & 18.2 \\
+\midrule
+\multicolumn{10}{l}{\emph{all boxes (no threshold), true scale}} \\
+SAM~3 + VGGT-SLAM          & true & 6013 & 20.0 & 4.4 & 38.1 & 11.5 & 20.1 & 77.4 & 39.2 \\
+SAM~3 + VGGT-SLAM, SEP     & true & 6941 & 19.9 & 4.4 & 40.8 & 12.4 & 18.7 & 82.9 & 41.9 \\
+SegVGGT                    & true & 8981 &  8.9 & 2.5 & 29.7 &  8.8 & 10.5 & 54.2 & 35.2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption[3D boxes on the 30-scene subset (10 ScanNet, 10 ARKitScenes, 10 ScanNet++; 466 GT objects), true scale, scores $\geq 0.7$]{3D boxes on the 30-scene subset (10 ScanNet, 10 ARKitScenes, 10 ScanNet++; 466 GT objects), true scale,
+scores $\geq 0.7$. Last column: recall at IoU 0.25 at the estimated scale.}
+\label{tab:other-boxes-30}
+\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+List & Boxes & AP25 & Rec25 & Prec25 & Cen0.5 & Agn25 & Rec25 ScanNet++ & Rec25 est. \\
+\midrule
+SAM~3 + VGGT-SLAM      & 440 & 20.3 & 36.9 & 39.1 & 73.6 & 38.4 & 22.8 & 30.7 \\
+SAM~3 + VGGT-SLAM, SEP & 504 & \textbf{20.4} & \textbf{39.3} & 36.3 & \textbf{80.3} & \textbf{41.0} & \textbf{26.3} & \textbf{32.0} \\
+ESAM + SAM~3 masks     & 338 & 17.0 & 30.0 & \textbf{41.4} & 57.5 & 32.0 & 18.8 & 23.2 \\
+ESAM-E + SAM~3 masks   & 358 & 17.6 & 30.0 & 39.1 & 59.2 & 31.3 & 15.2 & 24.0 \\
+SegVGGT                & 552 & 12.5 & 24.9 & 21.0 & 49.6 & 28.5 & 14.3 & 16.1 \\
+VGG-T-Det (cls-31, GT scale + pose) & 524 & 9.5 & 21.7 & 19.3 & 42.5 & 23.2 & 11.2 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{SegVGGT finds fewer objects and places them worse.} At the true scale and score $\geq 0.7$, SegVGGT
+recalls 26.3\% of the GT objects at IoU 0.25, against 36.5\% for SAM~3 + VGGT-SLAM (Table~\ref{tab:other-boxes-all}).
+It does this with half the precision (17.4 against 36.0) and 1.5 times as many boxes. The class-agnostic recall (29.5
+against 37.8) shows that the masks themselves are weaker, not only the labels. Lowering the threshold to 0 does not
+close the gap (29.7 against 38.1). Three causes are visible. (1) Closed vocabulary: the ScanNet200 head has no class
+for some VSI-Bench names, and the names that do map often map loosely (several chair types to chair, several tables to
+table). (2) Domain: the checkpoint is trained on ScanNet. It is closest to SAM~3 on ScanNet (rec25 31.8 against
+40.9) and far behind on ScanNet++ (16.0 against 30.6). On ARKitScenes it produces 2,333 boxes for 854 objects
+(precision 11.7). (3) Geometry: one feed-forward pass over at most 150 frames, without the loop closure and pose
+optimisation of VGGT-SLAM. Its scale estimate suffers most: at the estimated scale its recall halves to 16.4, while
+SAM~3 + VGGT-SLAM keeps 30.0. Its AP25 (8.2) is about that of the trained detector VGG-T-Det (8.7), which needs
+the GT scale and pose.
+
+\paragraph{ESAM loses objects in its grouping.} With the same SAM~3 masks as input, ESAM and ESAM-E recall 30.0\% at
+IoU 0.25, against 36.9\% for the SAM~3 list on the same 30 scenes (Table~\ref{tab:other-boxes-30}), and their centre
+recall is 14--16 points lower (57.5 / 59.2 against 73.6). Precision is slightly higher (41.4 against 39.1) because there
+are fewer boxes (338 against 440). The class-agnostic recall drops too (32.0 against 38.4), so the loss is in the
+instances, not the labels. ESAM's merger groups the per-frame instances by learned query similarity and box overlap,
+which can join neighbouring objects of one kind, and its per-frame filters (top 20 instances, score $\geq 0.3$,
+$\geq 100$ of 20k points) can drop small objects. Only about a third of its instances (469 of 1,313 over the subset)
+are covered well enough by one SAM~3 label to be kept. The model was trained on ScanNet with
+SAM/FastSAM superpoints. It stays competitive on ScanNet (rec25 41.5 / 45.9 against 53.0) but falls to 18.8 / 15.2 on
+ScanNet++. The two checkpoints are close (within 1.5 points on every summary number).
+
+\paragraph{SEP adds recall at a small cost in precision.} Keeping same-keyframe masks apart adds 326 boxes over the
+287 scenes. Recall at 0.25 goes from 36.5 to 38.9, centre recall from 68.4 to 73.1, and class-agnostic recall from
+37.8 to 40.1. Precision goes from 36.0 to 34.8, and AP25 is unchanged (18.7 / 18.6). The gain is largest on ScanNet++
+(rec25 $+3.1$, cen0.5 $+6.4$), where objects of one kind stand close together. It holds at the estimated scale
+(rec25 30.0 $\to$ 31.8).
+
+\subsection{VSI-Bench with the code solver}
+
+\begin{table}[h]
+\centering
+\caption[VSI-Bench with the code solver (answers computed from the list; no language model)]{VSI-Bench with the code solver (answers computed from the list; no language model). All 5,130 questions,
+287 scenes. Full and debiased: mean over the eight task types, appearance order and route planning scored 0. 6 tasks: mean
+over the computable tasks. Thr: score threshold of the list.}
+\label{tab:other-boxes-vsi}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrrrrrrr}
+\toprule
+List & Selection & Full & Deb. & 6 tasks & Abs.\ dist. & Count & Rel.\ dir. & Rel.\ dist. & Size & Room \\
+\midrule
+SAM~3 + VGGT-SLAM      & thr 0.7   & \textbf{35.8} & 34.4 & \textbf{47.7} & \textbf{37.7} & \textbf{54.5} & 49.5 & 52.4 & \textbf{52.9} & 39.4 \\
+SAM~3 + VGGT-SLAM, SEP & thr 0.7   & 35.7 & 34.4 & \textbf{47.7} & 37.4 & 54.0 & 49.5 & \textbf{52.8} & \textbf{52.9} & 39.4 \\
+SegVGGT                & thr 0.7   & 22.0 & 19.0 & 29.3 & 20.7 & 34.0 & 19.0 & 26.8 & 35.9 & 39.7 \\
+SegVGGT                & thr 0.1   & 29.0 & 25.3 & 38.6 & 28.6 & 43.4 & 33.7 & 40.6 & 42.0 & \textbf{43.5} \\
+VGG-T-Det (cls-31)     & all boxes & 20.0 & 17.5 & 26.7 & 17.7 & 26.7 & 15.7 & 23.5 & 38.9 & 37.6 \\
+\midrule
+SAM~3 + VGGT-SLAM      & oracle    & 43.7 & 42.2 & 58.3 & \textbf{51.6} & 72.8 & \textbf{67.1} & 71.1 & \textbf{54.8} & 32.4 \\
+SAM~3 + VGGT-SLAM, SEP & oracle    & \textbf{44.8} & \textbf{43.7} & \textbf{59.8} & 51.1 & \textbf{80.8} & 66.8 & \textbf{71.7} & 54.7 & \textbf{33.4} \\
+SegVGGT                & oracle    & 24.6 & 20.7 & 32.8 & 29.3 & 40.0 & 28.2 & 37.0 & 40.2 & 22.1 \\
+\midrule
+SAM~3 + VGGT-SLAM      & oraclecnt & 50.0 & 49.4 & 66.7 & \textbf{57.5} & 90.0 & \textbf{80.8} & 79.7 & \textbf{57.9} & 34.1 \\
+SAM~3 + VGGT-SLAM, SEP & oraclecnt & \textbf{50.5} & \textbf{49.9} & \textbf{67.3} & 57.0 & \textbf{93.6} & 80.5 & \textbf{80.0} & 57.8 & \textbf{35.0} \\
+SegVGGT                & oraclecnt & 28.3 & 24.5 & 37.7 & 31.9 & 50.2 & 33.5 & 44.5 & 42.3 & 23.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption[As Table~\ref{tab:other-boxes-vsi}, on the 715 questions of the 30-scene ESAM subset]{As Table~\ref{tab:other-boxes-vsi}, on the 715 questions of the 30-scene ESAM subset.}
+\label{tab:other-boxes-vsi30}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrrrrrrr}
+\toprule
+List & Selection & Full & Deb. & 6 tasks & Abs.\ dist. & Count & Rel.\ dir. & Rel.\ dist. & Size & Room \\
+\midrule
+SAM~3 + VGGT-SLAM      & thr 0.7   & 37.5 & 35.6 & 50.0 & 40.8 & 55.1 & 48.7 & 56.0 & 54.3 & 45.0 \\
+SAM~3 + VGGT-SLAM, SEP & thr 0.7   & 37.7 & 35.1 & 50.3 & 40.9 & 57.8 & 48.7 & 56.0 & 54.2 & 44.0 \\
+ESAM + SAM~3 masks     & thr 0.7   & 30.9 & 28.8 & 41.2 & 28.0 & 48.0 & 37.9 & 45.7 & 38.4 & 49.3 \\
+ESAM-E + SAM~3 masks   & thr 0.7   & 29.4 & 27.6 & 39.2 & 27.1 & 48.1 & 30.3 & 39.7 & 39.2 & 50.7 \\
+SegVGGT                & thr 0.1   & 36.4 & 32.9 & 48.6 & 34.5 & 46.3 & 57.0 & 53.4 & 44.3 & 56.0 \\
+VGG-T-Det (cls-31)     & all boxes & 22.3 & 18.3 & 29.7 & 23.0 & 28.2 & 21.1 & 29.3 & 40.8 & 35.7 \\
+\midrule
+SAM~3 + VGGT-SLAM      & oracle    & 46.4 & 46.0 & 61.9 & 59.6 & 75.1 & 62.5 & 66.4 & 58.2 & 49.7 \\
+ESAM + SAM~3 masks     & oracle    & 34.3 & 32.4 & 45.7 & 36.4 & 54.1 & 41.9 & 54.3 & 40.5 & 47.0 \\
+ESAM-E + SAM~3 masks   & oracle    & 34.9 & 33.1 & 46.5 & 39.2 & 54.1 & 43.4 & 52.6 & 42.4 & 47.3 \\
+SegVGGT                & oracle    & 32.3 & 28.6 & 43.1 & 37.7 & 43.8 & 48.4 & 48.3 & 42.8 & 37.7 \\
+\midrule
+SAM~3 + VGGT-SLAM      & oraclecnt & 49.7 & 49.3 & 66.3 & 62.9 & 85.1 & 69.7 & 69.8 & 59.8 & 50.7 \\
+ESAM + SAM~3 masks     & oraclecnt & 35.5 & 33.2 & 47.3 & 38.7 & 55.3 & 42.9 & 55.2 & 41.8 & 49.7 \\
+ESAM-E + SAM~3 masks   & oraclecnt & 36.5 & 35.2 & 48.7 & 40.2 & 59.5 & 45.0 & 55.2 & 42.9 & 49.3 \\
+SegVGGT                & oraclecnt & 34.2 & 30.4 & 45.6 & 38.7 & 48.6 & 50.4 & 55.2 & 43.9 & 36.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The box quality carries over to the answers.} On all scenes the thresholded SAM~3 list scores 35.8 (47.7
+over the six computable tasks). SegVGGT scores 22.0 at its own threshold of 0.7 and 29.0 at 0.1, its best threshold
+(Table~\ref{tab:other-boxes-vsi}). On the 30-scene subset, ESAM and ESAM-E score 30.9 and 29.4 against 37.5
+(Table~\ref{tab:other-boxes-vsi30}). The gap is largest where an answer needs every instance or a well-placed box. On all scenes,
+SegVGGT (threshold 0.1) scores 43.4 / 33.7 / 28.6 on counting, relative direction and absolute distance, against
+54.5 / 49.5 / 37.7 for SAM~3. On the subset, ESAM scores 48.0 / 37.9 / 28.0, against 55.1 / 48.7 / 40.8. Room size is the
+exception. SegVGGT (43.5) and ESAM (49.3) beat SAM~3 (39.4 / 45.0) there, probably because the solver takes the smallest
+rectangle around all boxes, and their extra or wider boxes reach closer to the walls.
+
+\paragraph{A better selection does not rescue the other methods.} The oracles show how good each method's
+candidates are once the selection is perfect. For SAM~3 + VGGT-SLAM, oracle selection lifts the code solver from 35.8
+to 43.7, and oraclecnt to 50.0. SegVGGT gains little (oraclecnt 28.3, below its own threshold-0.1 list). Its oracle
+list (24.6) is even worse than the threshold list. The oracle removes badly placed boxes, which still earned partial
+credit, and many named objects then have no box at all (467 absolute-distance questions without an answer, against
+407). ESAM and ESAM-E reach 35.5 / 36.5 with oraclecnt, below the SAM~3 list with a plain threshold (37.5) and 13
+points below SAM~3 oraclecnt (49.7). Their missing objects cannot be selected back.
+
+\paragraph{SEP helps only once the selection is good.} With the score threshold, SEP leaves the code solver
+unchanged (35.7 against 35.8; counting 54.0 against 54.5). Its extra boxes are as often spurious splits as recovered
+objects. With the oracles, the recovered objects count: counting rises from 72.8 to 80.8 (oracle) and from 90.0 to
+93.6 (oraclecnt), and the full score from 43.7 to 44.8 and from 50.0 to 50.5. SEP is therefore a better candidate
+list for a selector (the box checker of Section~\ref{sec:box-check}, or a language model reading scores) than for a
+fixed threshold.
+
+\paragraph{Summary.} Neither a jointly trained reconstruct-and-segment model (SegVGGT) nor a learned online 3D
+instance merger fed with the same SAM~3 masks (ESAM, ESAM-E) gives a better object list than SAM~3 masks lifted with
+VGGT-SLAM and merged by 3D overlap. Both are trained on ScanNet and fall furthest behind on ScanNet++. Both lose
+instances that cannot be recovered by any selection. The useful change from this round is SEP: on all 287 scenes it
+gives $+2.4$ recall, $+4.7$ centre recall, and $+1.1$ / $+0.5$ on VSI-Bench under the two oracles.

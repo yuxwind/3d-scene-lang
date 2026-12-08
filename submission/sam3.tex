@@ -3,6 +3,8 @@
 % All numbers: VSI-Bench, 5,130 questions, 288 scenes (287 processed); box score threshold 0.7 unless stated.
 % Sources: VGGT-SLAM/exps/vsibench_objects (s3_alt_stats.py, s3_badlist_thr.py, qvocab.py, s3_rows.py),
 % 3d-scene-lang/runs/eval_q35vs_gandalf/{mixv2_1_sam3_full,mixv2_1_s3q_roomdoor}_rvs_question.
+% Merge alternatives (sec:sam3-merge): sam3box.py MERGE=all|cons|all,cons|track, sam3_track.py; err_cat.py / gt_cat.py / link.py (scratch);
+%   runs/eval_q35vs_gandalf/mixv2_1_s3q_rr_{mall,mcons,mall-cons,mtrack}_rvs_question.
 
 \section{Open-vocabulary object lists with SAM 3}
 \label{sec:sam3}
@@ -725,3 +727,179 @@ Language-model SFT data (mix-v2-0, mix-v2-1, Exp1): ground-truth & train & true 
 \bottomrule
 \end{tabular}
 \end{table}
+
+\subsection{Merging masks into objects: four alternatives}
+\label{sec:sam3-merge}
+
+SAM 3 runs on each keyframe separately, so the same object appears as one mask per keyframe, and these masks
+have to be merged into objects. The baseline merges in 3D: masks of one name are taken in order of score, and a
+mask joins an object when more than 25\% of the smaller of the two point sets falls into the object's voxels
+(8\,cm). An object's voxel set grows only from its first five masks. Objects of the same name are then merged
+again when their boxes overlap (IoU $> 0.15$) or one box centre lies inside the other box. We tested four
+alternatives, all with the same SAM 3 masks, prompts (question names, ``room door'', ``radiator''), box fitting and
+scale estimate:
+\begin{itemize}
+\item \emph{all}: an object's voxel set grows from every mask that joins it, not only the first five.
+\item \emph{cons} (2D consensus): in the second merge, two objects are also merged when, in at least two keyframes
+where both are seen, at least 20\% (median) of the pixels of each fall inside the other's masks.
+\item \emph{all + cons}: both.
+\item \emph{SAM 3 tracking}: SAM 3 in video mode on the same keyframes, one pass per name (prompt on the first
+keyframe, forward propagation; the detector still runs on every frame and starts new tracks). Masks with the same
+track id form one object; the 3D merge runs as before for the rest.
+\end{itemize}
+
+\paragraph{3D boxes.} Table~\ref{tab:sam3-merge-3d}: every alternative merges more, and every one loses more
+correct boxes than it saves. \emph{all} and \emph{cons} cut the ground-truth objects split into several boxes from
+96 to 59 and 24, but they also join neighbouring objects of the same name (chairs around a table, tables pushed
+together), so recall falls by 1 to 3 points. SAM 3 tracking is much worse (mAP@0.25 7.6 against 17.6): on keyframes
+that are far apart, a track jumps to a similar-looking object, so one track id covers several chairs.
+
+\begin{table}[t]
+\centering
+\caption[The four merge alternatives (287 VSI-Bench scenes, estimated scale, 3,194 objects, boxes with score $\geq 0.7$)]{The four merge alternatives (287 VSI-Bench scenes, estimated scale, 3,194 objects, boxes with score
+$\geq 0.7$). GT hit: objects touched (IoU $> 0.05$) by a box of their name; split: objects touched by two or more.}
+\label{tab:sam3-merge-3d}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Merge & Boxes & mAP@0.25 & mAP@0.50 & Recall@0.25 & Precision@0.25 & GT hit & Split \\
+\midrule
+Baseline       & 3,284 & 17.6 & 5.0 & 29.6 & 28.7 & 1,827 & 96 \\
+all            & 3,135 & 17.4 & 5.0 & 28.5 & 28.9 & 1,758 & 59 \\
+cons           & 3,041 & 16.7 & 4.1 & 27.5 & 28.8 & 1,707 & 24 \\
+all + cons     & 2,986 & 14.4 & 3.9 & 26.6 & 28.4 & 1,668 & 20 \\
+SAM 3 tracking & 2,744 &  7.6 & 2.8 & 15.3 & 17.7 & 1,236 & 33 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{VSI-Bench.} Table~\ref{tab:sam3-merge-vsi}. The three 3D merges change the score by at most 0.3 points
+(69.2 / 63.0--63.2 against 69.0 / 62.9), which is within the run-to-run noise: the tasks that do not use the list
+(route planning, room size) differ by up to 0.6 between these runs. Counting drops by 0.3 to 0.9 as the merges
+remove boxes; absolute distance gains up to 0.5. SAM 3 tracking costs 0.6 / 1.3 points, mostly in absolute distance
+($-2.2$) and size ($-2.2$), the tasks that read the box geometry. The language model is therefore insensitive to
+the merge variant, in line with the earlier finding that the list helps it little.
+
+\begin{table}[t]
+\centering
+\caption[VSI-Bench with the five lists (all 5,130 questions; language model mix-v2-1; boxes with score $\geq 0.7$)]{VSI-Bench with the five lists (all 5,130 questions; language model mix-v2-1; boxes with score $\geq 0.7$).
+Route planning and room size use the video only, so their spread (52.1--52.6, 72.6--73.2) is the run-to-run noise.}
+\label{tab:sam3-merge-vsi}
+\begin{tabular}{lrrrrrr}
+\toprule
+Merge & Full & Debiased & Counting & Abs.\ distance & Rel.\ distance & Size \\
+\midrule
+Baseline       & 69.0 & 62.9 & 73.5 & 57.5 & 67.0 & 73.4 \\
+all            & 69.2 & 63.2 & 73.2 & 57.7 & 67.3 & 73.6 \\
+cons           & 69.2 & 63.1 & 72.7 & 58.0 & 67.2 & 73.6 \\
+all + cons     & 69.2 & 63.0 & 72.6 & 58.0 & 67.2 & 73.7 \\
+SAM 3 tracking & 68.4 & 61.6 & 72.2 & 55.3 & 66.5 & 71.2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{What the boxes are.} Each predicted box is put into one category against the ground-truth boxes
+(checked in this order):
+\begin{itemize}
+\item[4] it covers at least two ground-truth objects of its own name, each by at least half of their volume
+(it should be more than one object);
+\item[1] it overlaps (IoU $> 0.05$) a ground-truth object of its name: 1a matched (IoU $\geq 0.25$, one box per
+object, best score first, as in the evaluation), 1b a duplicate with IoU $\geq 0.25$ on an object another box
+matched, 1f a smaller piece of such an object, 1c a loose box (IoU 0.05--0.25) on an object nothing matched;
+\item[2] it overlaps only ground-truth objects of other names;
+\item[3] it overlaps no ground-truth object: 3a its name has ground-truth objects in the scene, 3b it has none.
+\end{itemize}
+Tables~\ref{tab:sam3-merge-cat} and~\ref{tab:sam3-merge-cat-all} give the counts for the boxes the lists use
+(score $\geq 0.7$) and for every box.
+
+\begin{table}[t]
+\centering
+\caption[Categories of the boxes with score $\geq 0.7$ (287 scenes, estimated scale)]{Categories of the boxes with score $\geq 0.7$ (287 scenes, estimated scale). Matched plus the matched
+boxes of category 4 gives the precision of Table~\ref{tab:sam3-merge-3d}.}
+\label{tab:sam3-merge-cat}
+\small
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+Merge & Boxes & 1a matched & 1b dup.\ & 1f piece & 1c loose & 2 other name & 3a & 3b & 4 multi \\
+\midrule
+Baseline       & 3,284 & 913 & 3 & 24 & 766 & 154 & 1,095 & 286 & 43 \\
+all            & 3,135 & 880 & 2 & 16 & 728 & 152 & 1,043 & 274 & 40 \\
+cons           & 3,041 & 850 & 0 & 5 & 697 & 149 & 1,032 & 273 & 35 \\
+all + cons     & 2,986 & 827 & 0 & 6 & 691 & 146 & 1,018 & 266 & 32 \\
+SAM 3 tracking & 2,744 & 485 & 1 & 4 & 616 & 229 & 1,116 & 251 & 42 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption[Categories of every box, without a score threshold]{Categories of every box, without a score threshold.}
+\label{tab:sam3-merge-cat-all}
+\small
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+Merge & Boxes & 1a matched & 1b dup.\ & 1f piece & 1c loose & 2 other name & 3a & 3b & 4 multi \\
+\midrule
+Baseline       & 6,389 & 942 & 4 & 37 & 865 & 293 & 3,565 & 640 & 43 \\
+all            & 5,941 & 911 & 2 & 18 & 823 & 273 & 3,272 & 602 & 40 \\
+cons           & 5,960 & 878 & 0 & 8 & 785 & 280 & 3,359 & 615 & 35 \\
+all + cons     & 5,698 & 855 & 0 & 7 & 777 & 264 & 3,177 & 586 & 32 \\
+SAM 3 tracking & 3,634 & 539 & 1 & 7 & 685 & 311 & 1,708 & 340 & 43 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Result:} boxes that should be several objects (category 4) are rare: 43 of 3,284 for the baseline, mostly
+chairs, and 29 of them still match one of the objects they cover. Duplicates and pieces of matched objects are
+rarer still (27). The merges remove some of both, but they cost more matched boxes than they remove errors.
+The large categories are elsewhere. A third of the boxes with score $\geq 0.7$ overlap nothing (3a). Most of them are
+near an object of their name: of the baseline's 1,095, 691 have one within 1\,m of their centre and 388 within
+0.5\,m, so they are misplaced or wrongly sized rather than invented. Another quarter are loose boxes on an object
+nothing matched (1c). Wrong names (2) are mostly neighbours: table on chair (30), chair on table (16), chair on sofa
+(14); tracking raises them from 154 to 229, because a track carries one name across neighbouring objects. Without a
+threshold, the share of boxes that overlap nothing (3a + 3b) rises to 56--67\%: the low-score boxes are mostly in category 3.
+Better merging can therefore fix only a small part of the list; the placement and size of the boxes matter more.
+
+\paragraph{What happens to the ground-truth objects.} Table~\ref{tab:sam3-merge-gt} counts the other side: for each
+of the 3,185 ground-truth objects, the best thing a box does to it. G1 matched; G2 a box of its name overlaps it
+(IoU $> 0.05$) but none is matched; G3 only boxes of other names overlap it; G4 no box overlaps it at all.
+G3 and G4 together are the objects without any correct box.
+
+\begin{table}[t]
+\centering
+\caption[Ground-truth objects (3,185) by the boxes that overlap them, for the boxes with score $\geq 0.7$ and for every box]{Ground-truth objects (3,185) by the boxes that overlap them, for the boxes with score $\geq 0.7$ and for every
+box. Near: G4 objects with a box of their name within 1\,m of their centre.}
+\label{tab:sam3-merge-gt}
+\small
+\begin{tabular}{llrrrrrr}
+\toprule
+Boxes & Merge & G1 matched & G2 name, not matched & G3 other names only & G4 no box & No correct box & G4 near \\
+\midrule
+$\geq 0.7$  & Baseline       & 942 (29.6) & 885 (27.8) & 74 (2.3) & 1,284 (40.3) & 1,358 (42.6) & 678 \\
+            & all            & 907 (28.5) & 851 (26.7) & 88 (2.8) & 1,339 (42.0) & 1,427 (44.8) & 718 \\
+            & cons           & 875 (27.5) & 832 (26.1) & 100 (3.1) & 1,378 (43.3) & 1,478 (46.4) & 743 \\
+            & all + cons     & 848 (26.6) & 820 (25.7) & 103 (3.2) & 1,414 (44.4) & 1,517 (47.6) & 769 \\
+            & SAM 3 tracking & 486 (15.3) & 750 (23.5) & 143 (4.5) & 1,806 (56.7) & 1,949 (61.2) & 816 \\
+\midrule
+all         & Baseline       & 971 (30.5) & 968 (30.4) & 83 (2.6) & 1,163 (36.5) & 1,246 (39.1) & 852 \\
+            & all            & 938 (29.5) & 928 (29.1) & 94 (3.0) & 1,225 (38.5) & 1,319 (41.4) & 892 \\
+            & cons           & 903 (28.4) & 911 (28.6) & 104 (3.3) & 1,267 (39.8) & 1,371 (43.0) & 929 \\
+            & all + cons     & 876 (27.5) & 896 (28.1) & 110 (3.5) & 1,303 (40.9) & 1,413 (44.4) & 947 \\
+            & SAM 3 tracking & 540 (17.0) & 814 (25.6) & 138 (4.3) & 1,693 (53.2) & 1,831 (57.5) & 968 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Result:} with the baseline at 0.7, 40\% of the objects have no box over them at all (G4) and only 2\% are
+covered by a box of the wrong name (G3); 28\% have a box of their name that is too loose to match (G2). Of the
+1,284 objects without any box, 678 (53\%) have a box of their name within 1\,m: the same misplaced boxes as category
+3a above. The rest are never found: ceiling lights (96 of 116), doors (128 of 172), tvs (65 of 94) and windows (52
+of 83) are mostly missed. Every merge alternative raises G4 (to 42--44\%), and SAM 3 tracking raises it to 57\%. Dropping the score
+threshold finds only 29 more objects (G1 942 to 971); G4 shrinks by 121, mostly into G2 (83).
+G2 objects are almost all loose boxes: of the baseline's 885, 866 have a box of their name only with IoU below
+0.25 (412 of them between 0.15 and 0.25), and only 19 lose their match to a box that matched a neighbour.
+
+The stray boxes (3a) and the objects without a correct box (G3 + G4) are often the same error seen from both
+sides. Pairing each such object with the nearest 3a box of its name, one to one, gives 570 pairs within 1\,m for
+the baseline at 0.7 (361 within 0.5\,m): half of the 1,095 stray boxes are a misplaced detection of a missed
+object, and 42\% of the 1,358 missed objects have such a box. Fixing placement and scale would turn these into
+matches or near-matches; the other missed objects (about 790) need better detection, not better geometry.
