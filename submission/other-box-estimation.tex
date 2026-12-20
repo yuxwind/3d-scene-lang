@@ -66,7 +66,7 @@ subset.
 
 \begin{table}[h]
 \centering
-\caption[3D boxes on all 287 VSI-Bench scenes (3,182 GT objects)]{3D boxes on all 287 VSI-Bench scenes (3,182 GT objects). Scores $\geq 0.7$ unless stated. VGG-T-Det
+\caption{3D boxes on all 287 VSI-Bench scenes (3,182 GT objects). Scores $\geq 0.7$ unless stated. VGG-T-Det
 (cls-31) uses the ground-truth scale and first-camera pose at test time and has no est.-scale row.}
 \label{tab:other-boxes-all}
 \small
@@ -93,7 +93,7 @@ SegVGGT                    & true & 8981 &  8.9 & 2.5 & 29.7 &  8.8 & 10.5 & 54.
 
 \begin{table}[h]
 \centering
-\caption[3D boxes on the 30-scene subset (10 ScanNet, 10 ARKitScenes, 10 ScanNet++; 466 GT objects), true scale, scores $\geq 0.7$]{3D boxes on the 30-scene subset (10 ScanNet, 10 ARKitScenes, 10 ScanNet++; 466 GT objects), true scale,
+\caption{3D boxes on the 30-scene subset (10 ScanNet, 10 ARKitScenes, 10 ScanNet++; 466 GT objects), true scale,
 scores $\geq 0.7$. Last column: recall at IoU 0.25 at the estimated scale.}
 \label{tab:other-boxes-30}
 \small
@@ -145,7 +145,7 @@ ScanNet++. The two checkpoints are close (within 1.5 points on every summary num
 
 \begin{table}[h]
 \centering
-\caption[VSI-Bench with the code solver (answers computed from the list; no language model)]{VSI-Bench with the code solver (answers computed from the list; no language model). All 5,130 questions,
+\caption{VSI-Bench with the code solver (answers computed from the list; no language model). All 5,130 questions,
 287 scenes. Full and debiased: mean over the eight task types, appearance order and route planning scored 0. 6 tasks: mean
 over the computable tasks. Thr: score threshold of the list.}
 \label{tab:other-boxes-vsi}
@@ -255,3 +255,173 @@ instance merger fed with the same SAM~3 masks (ESAM, ESAM-E) gives a better obje
 VGGT-SLAM and merged by 3D overlap. Both are trained on ScanNet and fall furthest behind on ScanNet++. Both lose
 instances that cannot be recovered by any selection. The useful change from this round is SEP: on all 287 scenes it
 gives $+2.4$ recall, $+4.7$ centre recall, and $+1.1$ / $+0.5$ on VSI-Bench under the two oracles.
+
+% ---------------------------------------------------------------------------------------------------------------------
+% Other feed-forward models inside VGGT-SLAM (2026-12-15/16). SLAM: exps/vsibench_objects/run_recon.sh <backend> (run_slam.py
+%   --backend omega|da3|dvlt, vggt_slam/backends.py; same keyframes, 518 grid, submaps of 64, loop closure) -> recon/<backend>/;
+%   reconstruction scores recon/eval_<backend>.out (recon_eval.py). Boxes: rc_<backend>/ = symlinks to recon/<backend>/slam_* and
+%   all/sam3q_*, all/sam3alt_*; QV=1 ALT=door,rad-radiator [SEP=1] DIR=rc_<backend> sam3box.py all 20.
+% Box metrics: compare_methods.py --min 0.7 <name>=s3:<dir>:s3qbox_alt-door+rad-radiator[_sep].
+% Rows (3d-scene-lang/data/scenelang_vsibench_slam): s3{cf,omega,da3,dvlt}[sep]_{thr0.7,oracle,oraclecnt}; true scale: GTSCALE=1 ->
+%   s3*gt_*, s3*sepgt_oraclecnt. Code solver: oracle_code_lists.py. Mix: scripts/analysis/vsibench_code_answered.py --mix
+%   object_counting,object_abs_distance,object_rel_direction, model = runs/eval_q35vs_gandalf/exp1_s3q_rr_oraclecnt_full_rvs_question.
+% Mask loss: scratchpad lift_drop.py (sam3box.py's detection filters on all/sam3q_ masks), every 4th scene (72).
+
+\section{Other reconstruction models inside VGGT-SLAM}
+\label{sec:other-recon}
+
+VGGT-SLAM runs a feed-forward model on each submap. We replaced VGGT-1B with three newer models: VGGT-Omega (512
+checkpoint), Depth Anything~3 (DA3) and DVLT. The keyframes, the 518-pixel grid, the submaps of 64 frames and the loop
+closure are unchanged. All three give better reconstructions on the 287 VSI-Bench scenes. The median camera error
+after a similarity fit to the GT cameras falls from 13.6\,cm (VGGT-1B) to 7.9 (VGGT-Omega), 4.9 (DA3) and 7.5\,cm
+(DVLT). The F-score of the points at 5\,cm rises from 40.8\% to 54.4, 60.8 and 53.8\%. The gain is largest on
+ScanNet++ and ARKitScenes.
+
+The box pipeline is the one of Section~\ref{sec:sam3}, run on each model's points with the same SAM~3 masks. The masks
+need no rerun: every model's point map has the same keyframes and the same grid as VGGT-1B (checked on all
+$287 \times 3$ scenes). The estimated scale again comes from the object size priors.
+
+\begin{table}[h]
+\centering
+\caption{3D boxes of SAM~3 + VGGT-SLAM with each reconstruction model inside the SLAM, all 287 scenes (3,182 GT
+objects), score $\geq 0.7$. Metrics as Table~\ref{tab:other-boxes-all}.}
+\label{tab:recon-boxes}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrrrrrrrr}
+\toprule
+ & & \multicolumn{7}{c}{True scale} & \multicolumn{3}{c}{Estimated scale} \\
+\cmidrule(lr){3-9}\cmidrule(lr){10-12}
+Geometry & Boxes & AP25 & AP50 & Rec25 & Rec50 & Prec25 & Cen0.5 & Agn25 & AP25 & Rec25 & Rec50 \\
+\midrule
+VGGT-1B    & 3233 & 18.7 & 4.2 & 36.5 & 11.3 & 36.0 & 68.4 & 37.8 & 17.8 & 30.0 & 8.0 \\
+VGGT-Omega & 3100 & 25.2 & 9.1 & 45.2 & 17.9 & 46.4 & 69.9 & 47.5 & 15.2 & 32.1 & 9.7 \\
+DA3        & 3103 & 26.5 & \textbf{9.5} & 44.8 & \textbf{18.6} & 45.9 & 70.2 & 46.6 & 17.0 & 31.8 & \textbf{11.3} \\
+DVLT       & 3185 & \textbf{27.4} & 9.1 & \textbf{47.0} & 17.1 & \textbf{46.9} & \textbf{72.0} & \textbf{48.5} & \textbf{19.4} & 31.1 & 9.3 \\
+\midrule
+\multicolumn{12}{l}{\emph{with SEP}} \\
+VGGT-1B    & 3559 & 18.6 & 4.2 & 38.9 & 12.1 & 34.8 & 73.1 & 40.1 & 16.9 & 31.8 & 8.9 \\
+VGGT-Omega & 3503 & 27.3 & 9.4 & 49.4 & 19.0 & 44.8 & \textbf{76.9} & \textbf{51.0} & 17.0 & \textbf{34.5} & 10.4 \\
+DA3        & 3339 & 28.4 & \textbf{10.0} & 47.1 & \textbf{19.6} & 44.9 & 74.1 & 48.7 & 14.9 & 33.8 & \textbf{12.1} \\
+DVLT       & 3415 & \textbf{28.9} & 9.6 & \textbf{49.5} & 18.3 & \textbf{46.1} & 75.6 & 50.6 & \textbf{20.6} & 33.2 & 10.2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Much better boxes at the true scale, little at the estimated scale.} At the true scale every new model
+gains 7--9 points of AP25, 8--11 of recall at IoU 0.25 and about 10 of precision (Table~\ref{tab:recon-boxes}). At the
+estimated scale the recall gain shrinks to 1--2 points, and AP25 is even lower for VGGT-Omega and DA3. The scale from
+size priors is no better with the new models: the median scale error $|\log(s_\mathrm{gt}/s_\mathrm{cls})|$ is
+9.4\% for VGGT-1B and 9.8, 9.3 and 10.2\% for VGGT-Omega, DA3 and DVLT, with 68--75 scenes off by more than 20\%.
+
+\begin{table}[h]
+\centering
+\caption{VSI-Bench at the estimated scale (zero-shot), all 5,130 questions. Left: the code solver alone (full score;
+appearance order and route planning scored 0). Right: the oraclecnt list answers counting, absolute distance and
+relative direction where it has an answer, and the Exp1 model answers all other questions. The Exp1 answers come from
+one run with the VGGT-1B oraclecnt list (\texttt{exp1\_\allowbreak s3q\_\allowbreak rr\_\allowbreak oraclecnt\_\allowbreak full}),
+so only the code's answers differ between rows. From code: answers taken from the code.}
+\label{tab:recon-vsi}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llrrrrrrrrrr}
+\toprule
+ & & \multicolumn{3}{c}{Code solver alone (full)} & \multicolumn{7}{c}{Oraclecnt code + Exp1} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-12}
+Geometry & SEP & Thr 0.7 & Oracle & Oraclecnt & Full & Deb. & Abs.\ dist. & Count & Rel.\ dir. & Rel.\ dist. & From code \\
+\midrule
+\multicolumn{2}{l}{Exp1 alone (no code)} & -- & -- & -- & 71.8 & 65.5 & 62.5 & 82.3 & 78.0 & 71.5 & 0 \\
+\midrule
+VGGT-1B    &     & 35.8 & 43.7 & \textbf{50.0} & 74.1 & 70.4 & 62.4 & 90.0 & \textbf{89.1} & 71.5 & 2,187 \\
+VGGT-Omega &     & \textbf{36.0} & \textbf{45.7} & 49.8 & 73.7 & 69.5 & \textbf{64.3} & 86.6 & 87.4 & 71.5 & 2,159 \\
+DA3        &     & 35.0 & 44.9 & 48.3 & 73.4 & 69.3 & 62.3 & 87.9 & 85.8 & 71.5 & 2,102 \\
+DVLT       &     & 34.9 & 44.8 & 49.4 & 73.7 & 69.9 & 60.9 & 89.7 & 87.9 & 71.5 & 2,132 \\
+\midrule
+VGGT-1B    & \checkmark & 35.7 & 44.8 & \textbf{50.5} & \textbf{74.5} & \textbf{70.9} & 62.1 & \textbf{93.6} & 88.9 & 71.5 & 2,182 \\
+VGGT-Omega & \checkmark & \textbf{36.2} & -- & \textbf{50.5} & 74.3 & 70.4 & 63.4 & 92.4 & 87.3 & 71.5 & 2,154 \\
+DA3        & \checkmark & 35.2 & -- & 48.8 & 73.8 & 69.9 & 62.0 & 91.2 & 85.7 & 71.5 & 2,097 \\
+DVLT       & \checkmark & 35.1 & -- & 49.6 & 73.9 & 70.2 & 60.7 & 91.4 & 87.8 & 71.5 & 2,127 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{VSI-Bench does not follow the box quality.} With the code solver alone, VGGT-Omega is the only model ahead
+of VGGT-1B with a threshold ($+0.2$) and with the oracle ($+2.0$). With oraclecnt all three are at or below VGGT-1B
+(Table~\ref{tab:recon-vsi}). In the mix with Exp1, VGGT-1B with SEP stays best (74.5). VGGT-Omega with SEP is close
+(74.3), and DA3 and DVLT trail by 0.6--0.7. Counting and relative direction are scale-free, so the true-scale gain
+cannot reach them. There, what counts is whether every named object has a box, and DA3 and DVLT lose more objects
+(Table~\ref{tab:recon-masks}). On the relative-direction questions each geometry answers, all four are right about
+90\% of the time. DA3 and DVLT simply answer about 55 fewer of the 968 questions.
+
+\begin{table}[h]
+\centering
+\caption{Oraclecnt lists at the estimated and the true scale (GTSCALE: the list's scale replaced by the one fitted to
+the GT cameras; the boxes and their selection are unchanged). Code solver alone, and the mix with Exp1 of
+Table~\ref{tab:recon-vsi}. Counting and relative direction do not depend on the scale and are omitted.}
+\label{tab:recon-gtscale}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llrrrrrrrrrr}
+\toprule
+ & & \multicolumn{4}{c}{Code alone, est.\ scale} & \multicolumn{4}{c}{Code alone, true scale} & \multicolumn{2}{c}{Code + Exp1, full} \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-10}\cmidrule(lr){11-12}
+Geometry & SEP & Full & Abs. & Size & Room & Full & Abs. & Size & Room & Est. & True \\
+\midrule
+VGGT-1B    &     & \textbf{50.0} & 57.5 & 57.9 & 34.1 & 52.0 & 68.9 & 60.7 & 35.8 & \textbf{74.1} & \textbf{75.5} \\
+VGGT-Omega &     & 49.8 & \textbf{58.6} & 57.5 & 35.0 & \textbf{52.2} & \textbf{71.0} & 61.2 & \textbf{37.3} & 73.7 & 75.3 \\
+DA3        &     & 48.3 & 55.7 & \textbf{60.4} & 31.8 & 50.4 & 68.3 & \textbf{62.2} & 34.7 & 73.4 & 75.0 \\
+DVLT       &     & 49.4 & 55.2 & 58.9 & \textbf{35.1} & 51.2 & 67.7 & 60.5 & 35.3 & 73.7 & 75.3 \\
+\midrule
+VGGT-1B    & \checkmark & \textbf{50.5} & 57.0 & 57.8 & \textbf{35.0} & 52.4 & 69.0 & 60.4 & 35.6 & \textbf{74.5} & \textbf{76.0} \\
+VGGT-Omega & \checkmark & \textbf{50.5} & \textbf{57.5} & 57.8 & 34.9 & \textbf{52.9} & \textbf{71.0} & 61.2 & \textbf{36.8} & 74.3 & \textbf{76.0} \\
+DA3        & \checkmark & 48.8 & 55.2 & \textbf{60.7} & 31.7 & 50.9 & 68.4 & \textbf{62.1} & 34.3 & 73.8 & 75.4 \\
+DVLT       & \checkmark & 49.6 & 54.7 & 59.2 & 35.2 & 51.3 & 67.7 & 60.6 & 34.8 & 73.9 & 75.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The scale estimate costs 1--2.5 points.} With the true scale, the code solver gains 1.7--2.4 points with
+every geometry, and the mix with Exp1 gains 1.4--1.7 (Table~\ref{tab:recon-gtscale}). Absolute distance gains the most:
+11--13 points, from about 57 to about 69 with VGGT-1B and to 71.0 with VGGT-Omega. VGGT-Omega's geometry is then the
+best on absolute distance, relative distance (83.0) and room size, and VGGT-Omega with SEP ties VGGT-1B with SEP in the
+mix (76.0). DA3 and DVLT stay behind even at the true scale, because they lack objects.
+
+\begin{table}[h]
+\centering
+\caption{SAM~3 masks lost when they are lifted to 3D, per geometry: 72 scenes (every fourth), 21,793 masks of the
+question-name prompts, identical for every geometry. A mask is lost to low confidence when fewer than 15 of its
+pixels (eroded by one pixel) pass the geometry's depth-confidence mask, and to depth spread when fewer than 15 of its
+points lie in the main depth cluster (the filters of \texttt{sam3box.py}). Confident pixels: share of all pixels that
+pass the confidence mask. The last two columns are over all 287 scenes.}
+\label{tab:recon-masks}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+Geometry & Confident pixels & Lost: low confidence & Lost: depth spread & Kept & 3D detections (287) & Instances (287) \\
+\midrule
+VGGT-1B    & 67\% & 14.8\% & 0.1\% & \textbf{85.1\%} & \textbf{65,800} & 6,013 \\
+VGGT-Omega & 75\% & 15.1\% & 0.1\% & 84.8\% & 65,014 & 5,436 \\
+DA3        & 75\% & \textbf{25.6\%} & 0.1\% & 74.3\% & 56,941 & 5,450 \\
+DVLT       & 75\% & 20.7\% & 0.2\% & 79.1\% & 61,138 & 6,357 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The objects come from SAM~3, but whether a mask becomes a 3D detection depends on the geometry.} A mask is
+used only where the reconstruction is confident. Each new model keeps more pixels overall than VGGT-1B (75\% against
+67\%). Yet DA3 drops 25.6\% of the SAM~3 masks for low confidence and DVLT 20.7\%, against 14.8\% for VGGT-1B and
+15.1\% for VGGT-Omega (Table~\ref{tab:recon-masks}). Their low-confidence pixels fall more often on objects, most
+likely small or thin ones and object borders. A lost mask removes a view of an object, which lowers its score
+(Eq.~\eqref{eq:box-score}) or removes the object entirely. With the score threshold, the four distance, direction and
+size tasks have 1,237 (DA3) and 1,271 (DVLT) questions without an answer, against 1,134 for VGGT-1B and 1,126 for
+VGGT-Omega, out of 3,465. With oraclecnt the counts are 395 and 349 against 272 and 312.
+
+\paragraph{Summary.} The newer reconstruction models give clearly better geometry and, at the true scale, clearly
+better boxes. VSI-Bench barely moves, for two reasons. The scale still comes from object size priors and is no more
+accurate, which costs 1--2.5 points for every geometry. DA3 and DVLT also turn fewer SAM~3 masks into 3D detections,
+so more named objects lack a box. VGGT-Omega keeps VGGT-1B's coverage and has the better geometry, so it is the
+candidate to replace it: it is best at the true scale and ties VGGT-1B at 76.0 in the mix with Exp1. Two changes
+would let the better geometry count: a better scale estimate, and accepting points inside SAM~3 masks at a lower
+confidence.
