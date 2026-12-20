@@ -32,3 +32,7 @@ docs/*.pptx
 *.pth
 *.tar.gz
 /runs
+
+# large page dumps and external checkouts kept only on the hosts
+docs/vis/
+third_party/_ext/
