@@ -47,4 +47,49 @@ Exp1: test oracle/oraclelen boxes list of ReVSI with code-solver.
 
 Discuss with Octave: 
 
-2026.11.26 
+2026.12.1
+Exp1: analyze the main issue of existing 3d boxes list, base, all-voxel, consense-2d, all+cons, sam3-trakcing.
+1. five box categories: a. overlap with gt, same label, corret. b. overlap with gt, same label, duplicate. c. no overlap to any gt. d. overlap with muliptle gt. e. gt without any overlapped boxes of correct label or any label. 
+2. zero-shot vlm:
+	a. bev: one bev boxes images, a list of bev boxes, (center, x-len, y-len); 2d seg images, 2d seg locations. 
+	b. structured info: one ojb, 2d seg info(2D segmentation overlay images only rendering this obj mask (rendered by code when needed), original images, 2d seg location), images where this obj is visible clearly, objs that overlap with it in 3D and bev, objs of the same labels
+	b. for each obj, check
+	- b.0: same object,   
+	- b.1: for the overlap objs(2d or 3d), check whether they are the same obj, if they are the same obj, keep the one fit best.
+	- b.2: from the views that can see the larger area of the obj, check whether the label is correct, drop it if incorrect or relabel it. 
+		
+Exp2: 
+1. code for room size: not as good as from video.
+
+2026.12.2
+Exp1: visualize the boxes after agent check:
+1. missing obj: like 'table' under a sink is not recognized by sam3; shower is recognized by bathtub (arkitscenes 41159504)
+	a. table has score 0.23, filtered out by the agent. now, keep it and rerun the agent. 
+	b. counting is still bad: f3685d06a9 toilet, gt 2, agent 4.  
+
+2026.12.3
+Exp1: check whether two estimated boxes are an identical box with their visible images by claude/vlm.
+1. build a gt subset of such estimated boxes, one gt with multiple estimated boxes.
+
+2026.12.4
+VGGT-SLAM + SAM 3 的框适合当候选检测，最终的物体实例需要由 VLM 结合多视角证据重新确认。 如果一半的 proposal 需要 drop 或 merge，直接做「一个 proposal 对应一个最终 object token」的蒸馏，会把重复框和部件框也教给学生。你的 counting 结果恰好说明，VLM 已经有能力纠正其中一部分错误。
+
+我会把流程改成 先判断哪些候选属于同一个物体，再为每个物体生成一个 scene token：
+1. 每个 proposal 先生成候选 token。 从原 SAM 3 mask 帧和能补充证据的帧提取视觉特征，同时保留 mask 和局部几何。VLM 可以用这些信息判断两个框是同一把椅子、椅子与它的扶手，还是彼此相邻的两把椅子。
+2. 让 VLM 同时看原视频和候选框，做 keep、drop、merge。 你已经观察到 video-only VLM 的计数更好，可以把它的估计用作软约束。比如 VLM 从视频里看到三把椅子，但几何给了五个框，就重点检查哪两个框是重复或误检。也保留「视频里看到三把，但候选只覆盖两把」的可能。
+3. 按确认后的实例聚合 token，再蒸馏可靠的几何证据。 如果两个框因为 pose drift 在 3D 里错开，VLM 仍然可以把它们认成一个实例。拟合最终 3D 框时，只用对齐可靠的视角，避免把两团错开的点都包进去。部件 mask 可以提供身份线索，但整体尺寸应以能看清完整物体的视角为准。
+这里最重要的是把实例身份和几何估计分开处理。VLM 可以很确定「这两个框是同一把椅子」，同时对椅子的精确中心和尺寸保持不确定。蒸馏 VGGT 的局部几何特征可以继续做，但为了检测出几个物体、哪些框该合并，不必让学生复现 teacher 的框列表。
+
+第一轮我会固定同一批 proposals，先比较 原始框 + QA 和 VLM 去重/纠错后的框 + 同一个 QA，同时保留 video-only 作为参考。先看 counting 有没有找回 video-only 的优势、relative distance 和 direction 有没有保住几何信息带来的收益。再在同一个实例聚合方案上加蒸馏，测它对框定位和数值距离有没有额外帮助。
+
+2026.12.8
+1. replace vggt with vggt-omiga or other better variants in vggt-slam, and evaluate the 3d point cloud there.
+2. Refine box with vlm:
+	a. initialize the box tokens with box features:
+		- 2D features of the views with the obj
+		- 3d box scene (label, box) -> language encoder
+		- one token for one estimated box 
+	b. use gt box as the teacher? 
+3. imagine3d-llm: retrain its base model without the gaussian head and check whether the baseline peformance.
+4. to read:
+	conceptGraph, chech the from download from the dates 7/8.

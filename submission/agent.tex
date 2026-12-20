@@ -481,3 +481,40 @@ Both pages are interactive and also saved as single HTML files in the repository
   \href{https://claude.ai/artifact/KJmv7iNJfUvbGq6ddrWoVW}{claude.ai/artifact/KJmv7iNJfUvbGq6ddrWoVW};
   local copy \url{docs/vis/box_check_after_agent.html}.
 \end{itemize}
+
+
+% S-Agent 2.0 reproduce, time per question (2026-11-26, run still in progress). Details and sources:
+% 3d-scene-lang/docs/reproduce_exps.md, section "S-Agent 2.0 reproduce: time per question".
+\section{S-Agent 2.0 with a Qwen3.5-4B backbone: time per question}
+\label{sec:agent-sagent-time}
+
+\paragraph{Setup.}
+We run S-Agent~2.0 on the 1,000 ReVSI questions (64 frames each) with Qwen3.5-4B as the agent's model (vLLM, prefix
+caching off) and its perception tools (Depth Anything~3, SAM~3.1, Pi3MOS) on a separate GPU server, four questions in
+parallel on RTX 6000 Ada GPUs. The figures below are from the first 211 finished questions; the run is still in progress.
+
+\begin{table}[h]
+\centering
+\caption[S-Agent~2.0 (Qwen3.5-4B) on ReVSI: cost of one question]{S-Agent~2.0 (Qwen3.5-4B) on ReVSI: cost of one question (first 211 questions, four in parallel).}
+\label{tab:agent-sagent-time}
+\small
+\begin{tabular}{lr}
+\toprule
+Wall time per question, mean / median & 21.0 / 18.6 min \\
+Wall time per question, 90th percentile / max & 36.9 / 70.2 min \\
+Throughput (four in parallel) & one question per 5.2 min ($\approx$87\,h for 1,000) \\
+Input / output tokens of the model & 2.18\,M / 9.8\,k \\
+Perception commands & 61 \\
+Perception server time & 3.5 min \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Where the time goes.}
+Table~\ref{tab:agent-sagent-time}. Perception takes about 3.5 of the 21 minutes; the rest is the model reading its
+input. Each of the about 61 tool calls is a new model call that re-sends the whole conversation, images included,
+and without prefix caching all of it is processed again, so a question costs about 2.2\,M input tokens. Shared by
+four questions, the measured rate of about 6,000 input tokens per second gives about 24 minutes per question, close
+to the measured 21. Time grows with the number of turns: 0.4\,M tokens and 36 commands take 5.6 minutes, 6.3\,M
+tokens and 122 commands take 55. Details (per-question table, perception time per command, GPU layout) are in
+\path{docs/reproduce_exps.md}, section ``S-Agent 2.0 reproduce: time per question''.

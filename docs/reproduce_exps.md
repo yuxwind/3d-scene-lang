@@ -957,3 +957,41 @@ traces share no scene with VSI-Bench.
 
 The two overall means are not comparable: the traces add two task types VSI-Bench lacks, and
 `relative_size_object` is close to a two-way choice. Compare per task instead.
+
+## S-Agent 2.0 reproduce: time per question (ReVSI, Qwen3.5-4B backbone)
+
+Run of S-Agent 2.0 (`/scr/xinyu/projects/S-Agent-2.0`, host wukong) on all 1,000 ReVSI 64-frame
+questions, job `agent/jobs/revsi_disk_all`, 4 questions in parallel, started 2026-11-25 14:07 CST.
+Backbone Qwen3.5-4B served by vLLM 0.34.0 (max length 131,072, prefix caching off); perception
+(Depth Anything 3, SAM 3.1, Pi3MOS) on a separate GPU server. GPUs: RTX 6000 Ada (48 GB); vLLM on GPU 1
+and perception on GPUs 2–3 until 2026-11-26 07:50 CST, then vLLM on GPU 0 and perception on GPUs 3+0.
+Timing below is from the first 211 finished questions (still running; running mean score 0.398, with
+3 trials errored when the LiteLLM proxy was restarted during the GPU move, to be re-run).
+
+| Time per question (wall clock, one trial) | |
+|---|---|
+| Mean | 21.0 min |
+| Median | 18.6 min |
+| 90th percentile | 36.9 min |
+| Max | 70.2 min |
+| Container setup | 4 s |
+| Throughput at 4 in parallel | one question per ~5.2 min → ~87 h for 1,000 |
+
+| Per question (mean) | |
+|---|---|
+| Input tokens to the LLM | 2.18 M |
+| Output tokens | 9,836 |
+| `perception.py` commands | 60.6 |
+| Perception server time | ~3.5 min (`segment` 1.6 s × ~92 calls, `recon` 40 s × ~1) |
+
+- **Where the time goes:** the LLM, not perception. Every agent turn re-sends the whole history
+  (text and images), and with prefix caching off vLLM re-prefills all of it, so ~61 turns add up to
+  ~2.2 M prefill tokens. vLLM prefill averaged ~6,000 tok/s on one GPU, shared by 4 trials
+  (~1,500 tok/s each), i.e. ~24 min per question, which matches the measured 21 min.
+- **Spread:** time tracks the number of turns: 0.4 M tokens / 36 commands → 5.6 min; 6.3 M tokens /
+  122 commands → 55 min.
+- **Ways to speed up:** more trials in parallel (the GPU 0 vLLM has a 381k-token KV cache, so 8–12
+  concurrent fit), or prefix caching (the launcher warns of image mix-ups on Qwen3.5's hybrid
+  architecture; needs `scripts/prefix_cache_correctness_check.py` first).
+- **Per-question table:** `agent/ops/trial_speed.py jobs/revsi_disk_all` (S-Agent repo, reads
+  `*/result.json` and `agent/openhands_sdk.txt`); perception times from `agent/logs/gateway.jsonl`.
